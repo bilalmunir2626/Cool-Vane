@@ -1,0 +1,35 @@
+---
+import { type Lang, href, t } from '../i18n/utils';
+interface Crumb { name: string; path: string }
+interface Props { lang: Lang; eyebrow?: string; title: string; lead?: string; crumbs?: Crumb[]; center?: boolean }
+const { lang, eyebrow, title, lead, crumbs = [], center = false } = Astro.props;
+const c = t(lang);
+---
+<section class:list={['page-hero', { center }]}>
+  <div class="container">
+    {crumbs.length > 0 && (
+      <nav class="crumbs" aria-label={c.ui.breadcrumb}>
+        <ol>
+          <li><a href={href(lang, '/')}>{c.ui.home}</a></li>
+          {crumbs.map((cr, i) => (
+            <li>{i === crumbs.length - 1 ? <span aria-current="page">{cr.name}</span> : <a href={href(lang, cr.path)}>{cr.name}</a>}</li>
+          ))}
+        </ol>
+      </nav>
+    )}
+    {eyebrow && <span class="label">{eyebrow}</span>}
+    <h1>{title}</h1>
+    {lead && <p class="lead">{lead}</p>}
+    <slot />
+  </div>
+</section>
+<style>
+  .crumbs { margin-bottom: 2rem; font-size: 0.875rem; }
+  .crumbs ol { list-style: none; margin: 0; padding: 0; display: flex; flex-wrap: wrap; gap: 0.5rem; }
+  .center .crumbs ol { justify-content: center; }
+  .crumbs li { display: inline-flex; align-items: center; gap: 0.5rem; color: var(--muted); }
+  .crumbs li + li::before { content: '/'; color: var(--border-strong); }
+  .crumbs a { color: var(--muted); }
+  .crumbs a:hover { color: var(--primary); }
+  .crumbs span { color: var(--ink); }
+</style>

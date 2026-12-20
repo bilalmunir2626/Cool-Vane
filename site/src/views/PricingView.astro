@@ -1,0 +1,144 @@
+---
+import Layout from '../layouts/Layout.astro';
+import PageHero from '../components/PageHero.astro';
+import Icon from '../components/Icon.astro';
+import FAQ from '../components/FAQ.astro';
+import CTABand from '../components/CTABand.astro';
+import { PRICING, SITE, kwd } from '../config';
+import { type Lang, t, href } from '../i18n/utils';
+import { faqSchema } from '../i18n/schema';
+
+interface Props { lang: Lang }
+const { lang } = Astro.props;
+const c = t(lang);
+const p = c.pricing;
+const path = '/pricing/';
+const url = new URL(href(lang, path), Astro.site).href;
+const annualFactor = (12 - PRICING.annualMonthsFree) / 12;
+const crumbs = [{ name: c.ui.nav.pricing, path }];
+
+const productSchema = {
+  '@context': 'https://schema.org',
+  '@type': 'Product',
+  name: `${lang === 'ar' ? SITE.brandAr : SITE.brand} — ${p.schemaName}`,
+  description: p.meta.description,
+  brand: { '@type': 'Brand', name: SITE.brand },
+  offers: PRICING.plans.map((pl) => ({
+    '@type': 'Offer',
+    name: p.plans[pl.id as keyof typeof p.plans].name,
+    price: pl.usd,
+    priceCurrency: PRICING.currency,
+    url,
+    availability: 'https://schema.org/InStock',
+    priceSpecification: { '@type': 'UnitPriceSpecification', price: pl.usd, priceCurrency: PRICING.currency, unitCode: 'MON' },
+  })),
+};
+---
+<Layout lang={lang} path={path} title={p.meta.title} description={p.meta.description} schema={[productSchema, faqSchema(p.faq)]} breadcrumbs={crumbs}>
+  <PageHero lang={lang} eyebrow={p.hero.eyebrow} title={p.hero.title} lead={p.hero.lead} crumbs={crumbs} center>
+    <div class="toggle" role="group" aria-label={p.billing}>
+      <button type="button" class="on" data-bill="monthly" aria-pressed="true">{p.monthly}</button>
+      <button type="button" data-bill="annual" aria-pressed="false">{p.annual} <span class="save">{p.save}</span></button>
+    </div>
+  </PageHero>
+
+  <section class="section plans-sec">
+    <div class="container">
+      <div class="plans" data-reveal>
+        {PRICING.plans.map((pl) => {
+          const d = p.plans[pl.id as keyof typeof p.plans];
+          const annual = Math.round(pl.usd * annualFactor);
+          return (
+            <article class:list={['plan', { popular: pl.popular }]}>
+              <div class="plan-top">
+                <h2 class="plan-name">{d.name}</h2>
+                {pl.popular && <span class="badge">{p.popular}</span>}
+              </div>
+              <p class="plan-desc">{d.desc}</p>
+              <div class="price" dir="ltr">
+                <span class="amt">$<span data-monthly={pl.usd} data-annual={annual}>{pl.usd}</span></span>
+                <span class="per">/ {p.perMonth}</span>
+              </div>
+              <p class="kwd">
+                ≈ <span data-monthly={kwd(pl.usd)} data-annual={kwd(annual)}>{kwd(pl.usd)}</span> {c.ui.kwd} {p.perMonthShort}
+                <span class="bill-note" data-note-monthly>{p.billedMonthly}</span>
+                <span class="bill-note" data-note-annual hidden>{p.billedAnnually}</span>
+              </p>
+              <a href={href(lang, '/book-demo/')} class:list={['btn btn--block', pl.popular ? 'btn--cta' : 'btn--outline']}>{d.cta}</a>
+              <ul class="check-list feats">
+                {d.features.map((ft) => <li><Icon name="check" size={18} /> <span>{ft}</span></li>)}
+              </ul>
+            </article>
+          );
+        })}
+      </div>
+      <p class="paddle-note" data-reveal><Icon name="shield-check" size={18} /> <span>{p.paddleNote} <a href={href(lang, '/refund-policy/')}>{c.legalNav.refund}</a></span></p>
+    </div>
+  </section>
+
+  <section class="section section--surface">
+    <div class="container">
+      <div class="section-head" data-reveal><h2>{p.includedTitle}</h2></div>
+      <ul class="spec-grid spec-grid--4 included" data-reveal>
+        {p.included.map((x) => <li><Icon name={x[0]} size={20} /><span>{x[1]}</span></li>)}
+      </ul>
+      <div class="enterprise" data-reveal>
+        <div><h3>{p.enterprise.title}</h3><p>{p.enterprise.text}</p></div>
+        <a href={href(lang, '/contact/')} class="btn btn--primary">{p.enterprise.cta}</a>
+      </div>
+    </div>
+  </section>
+
+  <FAQ lang={lang} items={p.faq} />
+  <CTABand lang={lang} />
+</Layout>
+
+<style>
+  .toggle { display: inline-flex; padding: 4px; border-radius: 10px; background: var(--surface-2); border: 1px solid var(--border); }
+  .toggle button { border: 0; background: none; font: inherit; font-size: 0.95rem; font-weight: 600; padding: 0.55rem 1.1rem; border-radius: 7px; cursor: pointer; color: var(--muted); display: inline-flex; gap: 0.5rem; align-items: center; transition: background-color 0.15s, color 0.15s; }
+  .toggle button.on { background: #fff; color: var(--ink); box-shadow: 0 1px 2px rgba(15, 23, 42, 0.08), 0 0 0 1px var(--border); }
+  .save { font-size: 0.75rem; color: var(--success); font-weight: 600; }
+  .plans-sec { padding-top: clamp(3rem, 5vw, 4rem); }
+  .plans { display: grid; grid-template-columns: repeat(3, 1fr); border: 1px solid var(--border); border-radius: var(--radius-lg); overflow: hidden; }
+  .plan { padding: 2rem; display: flex; flex-direction: column; background: #fff; }
+  .plan + .plan { border-inline-start: 1px solid var(--border); }
+  .plan.popular { background: var(--primary-50); box-shadow: inset 0 3px 0 var(--primary); }
+  .plan-top { display: flex; align-items: center; justify-content: space-between; gap: 1rem; }
+  .plan-name { font-size: 1.25rem; margin: 0; }
+  .badge { font-size: 0.75rem; font-weight: 600; color: var(--primary); border: 1px solid #bcd3ee; background: #fff; padding: 0.2rem 0.6rem; border-radius: 6px; white-space: nowrap; }
+  .plan-desc { color: var(--muted); font-size: 0.95rem; margin: 0.5rem 0 1.5rem; min-height: 3.2em; }
+  .price { display: flex; align-items: baseline; gap: 0.4rem; color: var(--ink); }
+  :global([dir='rtl']) .price { justify-content: flex-end; }
+  .amt { font-size: 2.75rem; font-weight: 650; letter-spacing: -0.03em; line-height: 1; font-variant-numeric: tabular-nums; }
+  .per { color: var(--muted); font-size: 0.95rem; }
+  .kwd { color: var(--muted); font-size: 0.9rem; margin: 0.5rem 0 1.5rem; }
+  .bill-note { display: block; font-size: 0.8125rem; }
+  .bill-note[hidden] { display: none; }
+  .feats { margin-top: 1.75rem; padding-top: 1.5rem; border-top: 1px solid var(--border); font-size: 0.95rem; }
+  .paddle-note { display: flex; align-items: flex-start; justify-content: center; gap: 0.5rem; text-align: center; margin: 2rem auto 0; max-width: 760px; color: var(--muted); font-size: 0.9rem; }
+  .paddle-note :global(.icon) { color: var(--success); flex: none; margin-top: 0.2em; }
+  @media (max-width: 960px) {
+    .plans { grid-template-columns: 1fr; max-width: 520px; margin-inline: auto; }
+    .plan + .plan { border-inline-start: 0; border-top: 1px solid var(--border); }
+  }
+
+  .included { list-style: none; margin: 0; padding: 0; }
+  .included li { display: flex; align-items: center; gap: 0.85rem; padding: 1.25rem 1.5rem; font-weight: 500; color: var(--ink); font-size: 0.975rem; }
+  .included :global(.icon) { color: var(--primary); flex: none; }
+  .enterprise { margin-top: 2.5rem; display: flex; align-items: center; justify-content: space-between; gap: 1.5rem; flex-wrap: wrap; padding-top: 2.5rem; border-top: 1px solid var(--border); }
+  .enterprise h3 { font-size: 1.25rem; margin-bottom: 0.25rem; }
+  .enterprise p { margin: 0; color: var(--muted); max-width: 60ch; }
+</style>
+
+<script>
+  const buttons = document.querySelectorAll<HTMLButtonElement>('[data-bill]');
+  buttons.forEach((b) =>
+    b.addEventListener('click', () => {
+      const mode = b.dataset.bill as 'monthly' | 'annual';
+      buttons.forEach((x) => { x.classList.toggle('on', x === b); x.setAttribute('aria-pressed', String(x === b)); });
+      document.querySelectorAll<HTMLElement>('[data-monthly]').forEach((el) => { el.textContent = el.dataset[mode] ?? ''; });
+      document.querySelectorAll<HTMLElement>('[data-note-monthly]').forEach((el) => (el.hidden = mode !== 'monthly'));
+      document.querySelectorAll<HTMLElement>('[data-note-annual]').forEach((el) => (el.hidden = mode !== 'annual'));
+    }),
+  );
+</script>

@@ -1,0 +1,48 @@
+---
+import Layout from '../layouts/Layout.astro';
+import PageHero from '../components/PageHero.astro';
+import { LEGAL } from '../config';
+import { type Lang, t } from '../i18n/utils';
+
+type Kind = 'terms' | 'privacy' | 'refund';
+interface Props { lang: Lang; kind: Kind }
+const { lang, kind } = Astro.props;
+const c = t(lang);
+const doc = c.legal[kind];
+const paths: Record<Kind, string> = { terms: '/terms/', privacy: '/privacy/', refund: '/refund-policy/' };
+const path = paths[kind];
+const crumbs = [{ name: doc.title, path }];
+const slugify = (_h: string, i: number) => `s${i + 1}`;
+---
+<Layout lang={lang} path={path} title={doc.meta.title} description={doc.meta.description} breadcrumbs={crumbs}>
+  <PageHero lang={lang} title={doc.title} lead={`${c.ui.lastUpdated}: ${LEGAL.lastUpdated}`} crumbs={crumbs} />
+  <section class="section legal">
+    <div class="container legal-grid">
+      <nav class="toc" aria-label={c.ui.onThisPage}>
+        <strong>{c.ui.onThisPage}</strong>
+        <ol>{doc.sections.map((s, i) => <li><a href={`#${slugify(s.h, i)}`}>{s.h}</a></li>)}</ol>
+      </nav>
+      <article class="prose">
+        {doc.intro.map((x) => <p set:html={x} />)}
+        {doc.sections.map((s, i) => (
+          <>
+            <h2 id={slugify(s.h, i)}>{s.h}</h2>
+            {s.body.map((b) => (Array.isArray(b) ? <ul>{b.map((li) => <li set:html={li} />)}</ul> : <p set:html={b} />))}
+          </>
+        ))}
+      </article>
+    </div>
+  </section>
+</Layout>
+<style>
+  .legal { padding-top: clamp(2.5rem, 5vw, 4rem); }
+  .legal-grid { display: grid; grid-template-columns: 240px 1fr; gap: clamp(2rem, 5vw, 5rem); align-items: start; }
+  .toc { position: sticky; top: calc(var(--header-h) + 2rem); font-size: 0.9rem; border-inline-start: 1px solid var(--border); padding-inline-start: 1.25rem; }
+  .toc strong { display: block; color: var(--ink); font-weight: 600; margin-bottom: 0.75rem; }
+  .toc ol { margin: 0; padding: 0; list-style: none; display: grid; gap: 0.5rem; }
+  .toc a { color: var(--muted); line-height: 1.45; display: block; }
+  .toc a:hover { color: var(--primary); }
+  .prose { margin: 0; }
+  .prose h2:first-of-type { margin-top: 1.5em; }
+  @media (max-width: 900px) { .legal-grid { grid-template-columns: 1fr; } .toc { position: static; } }
+</style>

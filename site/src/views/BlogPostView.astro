@@ -1,0 +1,49 @@
+---
+import { render, type CollectionEntry } from 'astro:content';
+import Layout from '../layouts/Layout.astro';
+import PageHero from '../components/PageHero.astro';
+import FAQ from '../components/FAQ.astro';
+import CTABand from '../components/CTABand.astro';
+import { SITE } from '../config';
+import { type Lang, t, href } from '../i18n/utils';
+import { faqSchema } from '../i18n/schema';
+
+interface Props { lang: Lang; post: CollectionEntry<'blog'> }
+const { lang, post } = Astro.props;
+const c = t(lang);
+const slug = post.id.split('/')[1];
+const path = `/blog/${slug}/`;
+const { Content } = await render(post);
+const crumbs = [{ name: c.ui.nav.blog, path: '/blog/' }, { name: post.data.title, path }];
+const url = new URL(href(lang, path), Astro.site).href;
+const fmt = new Intl.DateTimeFormat(lang === 'ar' ? 'ar-KW-u-nu-latn' : 'en-GB', { day: 'numeric', month: 'long', year: 'numeric' });
+const article = {
+  '@context': 'https://schema.org',
+  '@type': 'BlogPosting',
+  headline: post.data.title,
+  description: post.data.description,
+  inLanguage: lang,
+  datePublished: post.data.date.toISOString(),
+  dateModified: (post.data.updated ?? post.data.date).toISOString(),
+  author: { '@type': 'Organization', name: SITE.brand },
+  publisher: { '@type': 'Organization', name: SITE.brand, logo: { '@type': 'ImageObject', url: new URL('/logo.png', Astro.site).href } },
+  mainEntityOfPage: url,
+  image: new URL('/og-image.jpg', Astro.site).href,
+};
+const schema = post.data.faq.length ? [article, faqSchema(post.data.faq)] : [article];
+---
+<Layout lang={lang} path={path} title={post.data.title} description={post.data.description} schema={schema} breadcrumbs={crumbs} ogType="article">
+  <PageHero lang={lang} title={post.data.title} lead={post.data.description} crumbs={crumbs}>
+    <p class="meta"><time datetime={post.data.date.toISOString()}>{fmt.format(post.data.date)}</time></p>
+  </PageHero>
+  <section class="section post-sec">
+    <article class="container prose"><Content /></article>
+  </section>
+  {post.data.faq.length > 0 && <FAQ lang={lang} items={post.data.faq} surface />}
+  <CTABand lang={lang} />
+</Layout>
+<style>
+  .post-sec { padding-top: clamp(2.5rem, 5vw, 4rem); }
+  .meta { color: var(--muted); font-size: 0.92rem; margin: 0; }
+  .prose :global(h2) { scroll-margin-top: calc(var(--header-h) + 1.5rem); }
+</style>

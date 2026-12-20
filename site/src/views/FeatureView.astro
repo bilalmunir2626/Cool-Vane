@@ -1,0 +1,116 @@
+---
+import Layout from '../layouts/Layout.astro';
+import PageHero from '../components/PageHero.astro';
+import CTAButtons from '../components/CTAButtons.astro';
+import Icon from '../components/Icon.astro';
+import FAQ from '../components/FAQ.astro';
+import CTABand from '../components/CTABand.astro';
+import { FEATURE_PAGES, type FeatureSlug } from '../data/pages';
+import { type Lang, t, href } from '../i18n/utils';
+import { faqSchema, softwareSchema } from '../i18n/schema';
+
+interface Props { lang: Lang; slug: FeatureSlug }
+const { lang, slug } = Astro.props;
+const c = t(lang);
+const f = c.features[slug];
+const path = `/${slug}/`;
+const url = new URL(href(lang, path), Astro.site).href;
+const crumbs = [{ name: f.nav.title, path }];
+const schema = [
+  softwareSchema({ url, description: f.meta.description, lang, features: f.benefits.items.map((b) => b.title) }),
+  faqSchema(f.faq),
+];
+const related = FEATURE_PAGES.filter((p) => p.slug !== slug);
+---
+<Layout lang={lang} path={path} title={f.meta.title} description={f.meta.description} schema={schema} breadcrumbs={crumbs}>
+  <PageHero lang={lang} eyebrow={f.hero.eyebrow} title={f.hero.title} lead={f.hero.lead} crumbs={crumbs}>
+    <CTAButtons lang={lang} />
+  </PageHero>
+
+  <!-- Direct answer (helps Google snippets and AI answers) -->
+  <section class="section">
+    <div class="container answer">
+      <div data-reveal>
+        <h2>{f.answer.title}</h2>
+        <p class="answer-text">{f.answer.text}</p>
+      </div>
+      <aside class="points" data-reveal style="--d:100ms">
+        <p class="points-title">{c.ui.keyPoints}</p>
+        <ul class="check-list">
+          {f.answer.points.map((p) => <li><Icon name="check" size={18} /> <span>{p}</span></li>)}
+        </ul>
+      </aside>
+    </div>
+  </section>
+
+  <section class="section section--surface">
+    <div class="container">
+      <div class="section-head" data-reveal>
+        <span class="label">{c.ui.whatYouGet}</span>
+        <h2>{f.benefits.title}</h2>
+        <p>{f.benefits.lead}</p>
+      </div>
+      <div class="spec-grid" data-reveal>
+        {f.benefits.items.map((b) => (
+          <div>
+            <Icon name={b.icon} size={22} />
+            <h3>{b.title}</h3>
+            <p>{b.text}</p>
+          </div>
+        ))}
+      </div>
+    </div>
+  </section>
+
+  <section class="section">
+    <div class="container">
+      <div class="section-head" data-reveal>
+        <span class="label">{c.ui.howItWorks}</span>
+        <h2>{f.steps.title}</h2>
+      </div>
+      <ol class="steps" data-reveal>
+        {f.steps.items.map((s) => <li><h3>{s[0]}</h3><p>{s[1]}</p></li>)}
+      </ol>
+    </div>
+  </section>
+
+  <FAQ lang={lang} items={f.faq} surface />
+
+  <section class="section section--tight">
+    <div class="container">
+      <h2 class="rel-title" data-reveal>{c.ui.relatedTitle}</h2>
+      <ul class="related" data-reveal>
+        {related.map((r) => (
+          <li>
+            <a href={href(lang, `/${r.slug}/`)}>
+              <span><b>{c.features[r.slug].nav.title}</b><small>{c.features[r.slug].nav.desc}</small></span>
+              <Icon name="arrow-right" size={17} class="arrow flip" />
+            </a>
+          </li>
+        ))}
+      </ul>
+    </div>
+  </section>
+
+  <CTABand lang={lang} />
+</Layout>
+
+<style>
+  .answer { display: grid; grid-template-columns: 1.35fr 1fr; gap: clamp(2rem, 6vw, 6rem); align-items: start; }
+  .answer h2 { max-width: 20ch; }
+  .answer-text { font-size: 1.125rem; color: #334155; margin: 0; max-width: 62ch; }
+  .points { border: 1px solid var(--border); border-radius: var(--radius-lg); padding: 1.5rem 1.75rem; }
+  .points-title { margin: 0 0 1rem; font-size: 0.875rem; font-weight: 600; color: var(--primary); }
+  @media (max-width: 900px) { .answer { grid-template-columns: 1fr; } }
+
+  .rel-title { font-size: 1.375rem; margin-bottom: 1.5rem; }
+  .related { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(3, 1fr); column-gap: 2.5rem; }
+  .related li { border-top: 1px solid var(--border); }
+  .related a { display: flex; align-items: center; justify-content: space-between; gap: 1rem; padding: 1.1rem 0; color: var(--text); }
+  .related b { display: block; color: var(--ink); font-weight: 600; }
+  .related small { display: block; color: var(--muted); font-size: 0.875rem; }
+  .related a:hover b { color: var(--primary); }
+  .related :global(.arrow) { flex: none; color: var(--muted); }
+  @media (max-width: 900px) { .related { grid-template-columns: 1fr 1fr; } }
+  @media (max-width: 560px) { .related { grid-template-columns: 1fr; } }
+</style>

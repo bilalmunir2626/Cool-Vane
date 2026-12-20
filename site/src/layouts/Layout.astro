@@ -1,0 +1,144 @@
+---
+import '@fontsource-variable/inter';
+import '@fontsource/ibm-plex-sans-arabic/400.css';
+import '@fontsource/ibm-plex-sans-arabic/500.css';
+import '@fontsource/ibm-plex-sans-arabic/600.css';
+import '@fontsource/ibm-plex-sans-arabic/700.css';
+import '../styles/global.css';
+import Header from '../components/Header.astro';
+import Footer from '../components/Footer.astro';
+import WhatsAppFloat from '../components/WhatsAppFloat.astro';
+import { SITE } from '../config';
+import { type Lang, href, t, brand } from '../i18n/utils';
+
+interface Crumb { name: string; path: string }
+interface Props {
+  lang: Lang;
+  path: string;            // page path WITHOUT /ar, e.g. '/pricing/'
+  title: string;
+  description: string;
+  schema?: Record<string, unknown>[];
+  breadcrumbs?: Crumb[];   // e.g. [{ name: 'Pricing', path: '/pricing/' }]
+  ogType?: 'website' | 'article';
+  noindex?: boolean;
+}
+
+const { lang, path, title, description, schema = [], breadcrumbs = [], ogType = 'website', noindex = false } = Astro.props;
+const c = t(lang);
+const site = Astro.site ?? new URL('https://www.example.com');
+const abs = (l: Lang, p: string) => new URL(href(l, p), site).href;
+const canonical = abs(lang, path);
+const enUrl = abs('en', path);
+const arUrl = abs('ar', path);
+const B = brand(lang);
+const fullTitle = title.includes(B) ? title : `${title} | ${B}`;
+const ogImage = new URL('/og-image.jpg', site).href;
+
+const org = {
+  '@context': 'https://schema.org',
+  '@type': 'Organization',
+  '@id': `${site.href}#organization`,
+  name: SITE.brand,
+  alternateName: SITE.brandAr !== SITE.brand ? SITE.brandAr : undefined,
+  url: site.href,
+  logo: new URL('/logo.png', site).href,
+  email: SITE.email,
+  areaServed: ['KW', 'AE', 'SA', 'QA', 'BH', 'OM'],
+  contactPoint: [{
+    '@type': 'ContactPoint',
+    contactType: 'sales',
+    telephone: `+${SITE.whatsapp}`,
+    email: SITE.email,
+    availableLanguage: ['English', 'Arabic'],
+  }],
+  sameAs: Object.values(SITE.social).filter(Boolean),
+};
+const website = {
+  '@context': 'https://schema.org',
+  '@type': 'WebSite',
+  '@id': `${site.href}#website`,
+  url: site.href,
+  name: SITE.brand,
+  inLanguage: ['en', 'ar'],
+  publisher: { '@id': `${site.href}#organization` },
+};
+const crumbSchema = breadcrumbs.length
+  ? {
+      '@context': 'https://schema.org',
+      '@type': 'BreadcrumbList',
+      itemListElement: [{ name: c.ui.home, path: '/' }, ...breadcrumbs].map((b, i) => ({
+        '@type': 'ListItem',
+        position: i + 1,
+        name: b.name,
+        item: abs(lang, b.path),
+      })),
+    }
+  : null;
+const allSchema = [org, website, ...(crumbSchema ? [crumbSchema] : []), ...schema];
+---
+<!doctype html>
+<html lang={lang} dir={lang === 'ar' ? 'rtl' : 'ltr'}>
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>{fullTitle}</title>
+    <meta name="description" content={description} />
+    <link rel="canonical" href={canonical} />
+    {noindex && <meta name="robots" content="noindex, follow" />}
+
+    <link rel="alternate" hreflang="en-kw" href={enUrl} />
+    <link rel="alternate" hreflang="ar-kw" href={arUrl} />
+    <link rel="alternate" hreflang="en" href={enUrl} />
+    <link rel="alternate" hreflang="ar" href={arUrl} />
+    <link rel="alternate" hreflang="x-default" href={enUrl} />
+
+    <meta property="og:type" content={ogType} />
+    <meta property="og:site_name" content={B} />
+    <meta property="og:title" content={fullTitle} />
+    <meta property="og:description" content={description} />
+    <meta property="og:url" content={canonical} />
+    <meta property="og:image" content={ogImage} />
+    <meta property="og:image:width" content="1200" />
+    <meta property="og:image:height" content="630" />
+    <meta property="og:locale" content={lang === 'ar' ? 'ar_KW' : 'en_KW'} />
+    <meta property="og:locale:alternate" content={lang === 'ar' ? 'en_KW' : 'ar_KW'} />
+    <meta name="twitter:card" content="summary_large_image" />
+    <meta name="twitter:title" content={fullTitle} />
+    <meta name="twitter:description" content={description} />
+    <meta name="twitter:image" content={ogImage} />
+
+    <meta name="theme-color" content="#0B4F9C" />
+    <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
+    <link rel="apple-touch-icon" href="/apple-touch-icon.png" />
+    <link rel="sitemap" href="/sitemap-index.xml" />
+    <meta name="generator" content={Astro.generator} />
+
+    <script is:inline>document.documentElement.classList.add('js');</script>
+    {allSchema.map((s) => <script type="application/ld+json" set:html={JSON.stringify(s)} />)}
+  </head>
+  <body>
+    <a class="skip" href="#main">{c.ui.skip}</a>
+    <Header lang={lang} path={path} />
+    <main id="main">
+      <slot />
+    </main>
+    <Footer lang={lang} path={path} />
+    <WhatsAppFloat lang={lang} />
+
+    <script>
+      // Reveal elements when they scroll into view
+      const io = new IntersectionObserver(
+        (entries) => {
+          entries.forEach((e) => {
+            if (e.isIntersecting) {
+              e.target.classList.add('in');
+              io.unobserve(e.target);
+            }
+          });
+        },
+        { threshold: 0.1, rootMargin: '0px 0px -40px 0px' },
+      );
+      document.querySelectorAll('[data-reveal]').forEach((el) => io.observe(el));
+    </script>
+  </body>
+</html>

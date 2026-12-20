@@ -1,0 +1,60 @@
+---
+import Layout from '../layouts/Layout.astro';
+import PageHero from '../components/PageHero.astro';
+import Icon from '../components/Icon.astro';
+import FAQ from '../components/FAQ.astro';
+import { SITE } from '../config';
+import { type Lang, t, whatsappLink } from '../i18n/utils';
+import { faqSchema } from '../i18n/schema';
+
+interface Props { lang: Lang }
+const { lang } = Astro.props;
+const c = t(lang);
+const p = c.bookDemo;
+const path = '/book-demo/';
+const crumbs = [{ name: c.ui.bookDemo, path }];
+const calUrl = `${SITE.calendlyUrl}${SITE.calendlyUrl.includes('?') ? '&' : '?'}hide_gdpr_banner=1`;
+---
+<Layout lang={lang} path={path} title={p.meta.title} description={p.meta.description} schema={[faqSchema(p.faq)]} breadcrumbs={crumbs}>
+  <PageHero lang={lang} eyebrow={p.hero.eyebrow} title={p.hero.title} lead={p.hero.lead} crumbs={crumbs} />
+
+  <section class="section">
+    <div class="container demo-grid">
+      <div data-reveal>
+        <h2>{p.agenda.title}</h2>
+        <ol class="agenda">
+          {p.agenda.items.map((a) => (
+            <li><span class="time">{a[0]}</span><div><h3>{a[1]}</h3><p>{a[2]}</p></div></li>
+          ))}
+        </ol>
+        <div class="alt">
+          <p>{p.altText}</p>
+          <a href={whatsappLink(c.ui.whatsappPrefill)} target="_blank" rel="noopener" class="btn btn--outline"><Icon name="message-circle" size={18} /> {p.altCta}</a>
+        </div>
+      </div>
+      <div class="cal" data-reveal style="--d:100ms">
+        <!-- Calendly inline widget: the link comes from src/config.ts -->
+        <div class="calendly-inline-widget" data-url={calUrl} style="min-width:300px;height:700px;"></div>
+        <noscript><a href={SITE.calendlyUrl}>{c.ui.bookDemo}</a></noscript>
+        <a class="cal-fallback" href={SITE.calendlyUrl} target="_blank" rel="noopener">{p.openCalendly} <Icon name="arrow-right" size={16} class="arrow flip" /></a>
+      </div>
+    </div>
+  </section>
+
+  <FAQ lang={lang} items={p.faq} surface />
+  <script is:inline src="https://assets.calendly.com/assets/external/widget.js" async></script>
+</Layout>
+
+<style>
+  .demo-grid { display: grid; grid-template-columns: 1fr 1.15fr; gap: clamp(2rem, 6vw, 5rem); align-items: start; }
+  .demo-grid h2 { font-size: 1.5rem; }
+  .agenda { list-style: none; padding: 0; margin: 1.5rem 0 2.5rem; border-top: 1px solid var(--border); }
+  .agenda li { display: grid; grid-template-columns: 5.5rem 1fr; gap: 1rem; padding: 1.25rem 0; border-bottom: 1px solid var(--border); }
+  .agenda h3 { margin-bottom: 0.2rem; font-size: 1.05rem; }
+  .agenda p { margin: 0; color: var(--muted); font-size: 0.95rem; }
+  .time { font-size: 0.875rem; font-weight: 600; color: var(--primary); font-variant-numeric: tabular-nums; padding-top: 0.1rem; }
+  .alt p { margin-bottom: 1rem; color: var(--muted); }
+  .cal { background: #fff; border: 1px solid var(--border); border-radius: var(--radius-lg); overflow: hidden; min-height: 700px; position: relative; }
+  .cal-fallback { display: flex; justify-content: center; align-items: center; gap: 0.4rem; padding: 0.9rem; border-top: 1px solid var(--border); font-weight: 600; font-size: 0.95rem; }
+  @media (max-width: 900px) { .demo-grid { grid-template-columns: 1fr; } }
+</style>

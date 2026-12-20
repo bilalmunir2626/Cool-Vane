@@ -1,0 +1,110 @@
+---
+import Layout from '../layouts/Layout.astro';
+import PageHero from '../components/PageHero.astro';
+import Icon from '../components/Icon.astro';
+import FAQ from '../components/FAQ.astro';
+import { SITE } from '../config';
+import { type Lang, t, href, whatsappLink } from '../i18n/utils';
+import { faqSchema } from '../i18n/schema';
+
+interface Props { lang: Lang }
+const { lang } = Astro.props;
+const c = t(lang);
+const p = c.contact;
+const path = '/contact/';
+const crumbs = [{ name: c.ui.nav.contact, path }];
+const cards = [
+  { icon: 'message-circle', title: p.cards.whatsapp, text: SITE.whatsappDisplay, link: whatsappLink(c.ui.whatsappPrefill), ltr: true },
+  { icon: 'mail', title: p.cards.email, text: SITE.email, link: `mailto:${SITE.email}`, ltr: true },
+  { icon: 'calendar-check', title: p.cards.demo, text: p.cards.demoText, link: href(lang, '/book-demo/'), ltr: false },
+];
+---
+<Layout lang={lang} path={path} title={p.meta.title} description={p.meta.description} schema={[faqSchema(p.faq)]} breadcrumbs={crumbs}>
+  <PageHero lang={lang} eyebrow={p.hero.eyebrow} title={p.hero.title} lead={p.hero.lead} crumbs={crumbs} />
+
+  <section class="section">
+    <div class="container contact-grid">
+      <div data-reveal>
+        <ul class="channels">
+          {cards.map((cd) => (
+            <li>
+              <a href={cd.link} target={cd.link.startsWith('http') ? '_blank' : undefined} rel={cd.link.startsWith('http') ? 'noopener' : undefined}>
+                <Icon name={cd.icon} size={22} />
+                <span class="ch-text"><b>{cd.title}</b><span dir={cd.ltr ? 'ltr' : undefined}>{cd.text}</span></span>
+                <Icon name="arrow-right" size={16} class="arrow flip" />
+              </a>
+            </li>
+          ))}
+        </ul>
+        <p class="hours"><Icon name="clock" size={18} /> {p.hours}</p>
+      </div>
+
+      <form class="form" data-wa-form data-reveal style="--d:100ms">
+        <h2>{p.form.title}</h2>
+        <p class="muted">{p.form.lead}</p>
+        <div class="row">
+          <label>{p.form.name}<input name="name" required autocomplete="name" /></label>
+          <label>{p.form.company}<input name="company" autocomplete="organization" /></label>
+        </div>
+        <div class="row">
+          <label>{p.form.phone}<input name="phone" type="tel" required autocomplete="tel" dir="ltr" /></label>
+          <label>{p.form.country}
+            <select name="country">{p.form.countries.map((x) => <option>{x}</option>)}</select>
+          </label>
+        </div>
+        <label>{p.form.size}
+          <select name="size">{p.form.sizes.map((x) => <option>{x}</option>)}</select>
+        </label>
+        <label>{p.form.message}<textarea name="message" rows="4"></textarea></label>
+        <button class="btn btn--cta btn--lg" type="submit"><Icon name="message-circle" size={20} /> {p.form.submit}</button>
+        <small class="muted">{p.form.note}</small>
+      </form>
+    </div>
+  </section>
+
+  <FAQ lang={lang} items={p.faq} surface />
+</Layout>
+
+<script define:vars={{ wa: SITE.whatsapp, labels: p.form }}>
+  // Sends the form as a ready-made WhatsApp message (no server needed)
+  const form = document.querySelector('[data-wa-form]');
+  form?.addEventListener('submit', (e) => {
+    e.preventDefault();
+    const d = new FormData(form);
+    const text = [
+      labels.waIntro,
+      `${labels.name}: ${d.get('name')}`,
+      `${labels.company}: ${d.get('company') || '-'}`,
+      `${labels.phone}: ${d.get('phone')}`,
+      `${labels.country}: ${d.get('country')}`,
+      `${labels.size}: ${d.get('size')}`,
+      `${labels.message}: ${d.get('message') || '-'}`,
+    ].join('\n');
+    window.open(`https://wa.me/${wa}?text=${encodeURIComponent(text)}`, '_blank', 'noopener');
+  });
+</script>
+
+<style>
+  .contact-grid { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.15fr); gap: clamp(2rem, 6vw, 6rem); align-items: start; }
+  .channels { list-style: none; margin: 0; padding: 0; border-top: 1px solid var(--border); }
+  .channels li { border-bottom: 1px solid var(--border); }
+  .channels a { display: flex; align-items: center; gap: 1.1rem; padding: 1.35rem 0; color: var(--text); }
+  .channels a > :global(.icon:first-child) { color: var(--primary); flex: none; }
+  .ch-text { flex: 1; min-width: 0; display: grid; }
+  .ch-text b { color: var(--ink); font-weight: 600; }
+  .ch-text span { color: var(--muted); font-size: 0.95rem; }
+  :global([dir='rtl']) .ch-text span[dir='ltr'] { text-align: right; }
+  .channels a:hover b { color: var(--primary); }
+  .channels :global(.arrow) { color: var(--muted); flex: none; }
+  .hours { display: flex; align-items: center; gap: 0.5rem; color: var(--muted); font-size: 0.95rem; margin-top: 1.5rem; }
+  .form { background: #fff; border: 1px solid var(--border); border-radius: var(--radius-lg); padding: clamp(1.5rem, 4vw, 2.5rem); display: grid; gap: 1.1rem; }
+  .form h2 { font-size: 1.5rem; margin: 0; }
+  .form .muted { margin: 0 0 0.25rem; }
+  .row { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 1rem; }
+  label { display: grid; min-width: 0; gap: 0.4rem; font-weight: 500; font-size: 0.9rem; color: var(--ink); }
+  input, select, textarea { width: 100%; min-width: 0; font: inherit; font-size: 1rem; padding: 0.75rem 0.9rem; border: 1px solid var(--border-strong); border-radius: 8px; background: #fff; color: var(--text); transition: border-color 0.15s, box-shadow 0.15s; }
+  input:focus, select:focus, textarea:focus { outline: none; border-color: var(--primary); box-shadow: 0 0 0 3px rgba(11, 79, 156, 0.15); }
+  .form small { text-align: center; }
+  @media (max-width: 900px) { .contact-grid { grid-template-columns: minmax(0, 1fr); } }
+  @media (max-width: 520px) { .row { grid-template-columns: minmax(0, 1fr); } }
+</style>

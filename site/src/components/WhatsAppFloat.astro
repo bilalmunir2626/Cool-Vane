@@ -1,0 +1,23 @@
+---
+import { type Lang, t, whatsappLink } from '../i18n/utils';
+interface Props { lang: Lang }
+const { lang } = Astro.props;
+const c = t(lang);
+---
+<a class="wa-float" href={whatsappLink(c.ui.whatsappPrefill)} target="_blank" rel="noopener" aria-label={c.ui.whatsappLabel}>
+  <span class="wa-tip">{c.ui.whatsappTip}</span>
+  <span class="wa-btn">
+    <svg viewBox="0 0 32 32" width="28" height="28" aria-hidden="true" fill="#fff">
+      <path d="M16.04 3C8.86 3 3.03 8.82 3.03 16c0 2.3.6 4.54 1.75 6.52L3 29l6.65-1.74A12.94 12.94 0 0 0 16.04 29C23.2 29 29 23.18 29 16S23.2 3 16.04 3Zm0 23.62c-1.98 0-3.92-.53-5.62-1.54l-.4-.24-3.95 1.03 1.05-3.85-.26-.4A10.6 10.6 0 0 1 5.4 16c0-5.86 4.77-10.62 10.64-10.62 5.86 0 10.6 4.76 10.6 10.62 0 5.86-4.75 10.62-10.6 10.62Zm5.83-7.95c-.32-.16-1.89-.93-2.18-1.04-.3-.1-.5-.16-.72.16-.21.32-.82 1.04-1 1.25-.19.21-.37.24-.69.08-.32-.16-1.35-.5-2.57-1.59-.95-.85-1.59-1.9-1.78-2.22-.18-.32-.02-.5.14-.65.15-.15.32-.37.48-.56.16-.19.21-.32.32-.53.1-.21.05-.4-.03-.56-.08-.16-.72-1.73-.98-2.37-.26-.62-.52-.54-.72-.55h-.61c-.21 0-.56.08-.85.4-.3.32-1.12 1.09-1.12 2.66 0 1.57 1.14 3.09 1.3 3.3.16.21 2.25 3.43 5.45 4.81.76.33 1.35.53 1.82.68.76.24 1.46.2 2.01.12.61-.09 1.89-.77 2.15-1.52.27-.74.27-1.38.19-1.52-.08-.13-.29-.21-.61-.37Z"/>
+    </svg>
+  </span>
+</a>
+<style>
+  .wa-float { position: fixed; inset-inline-end: 22px; bottom: 22px; z-index: 60; display: flex; align-items: center; gap: 0.6rem; }
+  .wa-btn { position: relative; width: 56px; height: 56px; border-radius: 50%; background: #25d366; display: grid; place-items: center; box-shadow: 0 6px 18px rgba(15, 23, 42, 0.18); transition: transform 0.2s var(--ease); }
+  .wa-float:hover .wa-btn { transform: scale(1.05); }
+  .wa-tip { background: #fff; color: var(--ink); font-weight: 600; font-size: 0.9rem; padding: 0.55rem 0.9rem; border-radius: 12px; box-shadow: 0 6px 18px rgba(15, 23, 42, 0.12); border: 1px solid var(--border); opacity: 0; transform: translateX(10px); transition: all 0.3s var(--ease); pointer-events: none; white-space: nowrap; }
+  :global([dir='rtl']) .wa-tip { transform: translateX(-10px); }
+  .wa-float:hover .wa-tip { opacity: 1; transform: none; }
+  @media (max-width: 640px) { .wa-float { inset-inline-end: 16px; bottom: 16px; } .wa-tip { display: none; } }
+</style>

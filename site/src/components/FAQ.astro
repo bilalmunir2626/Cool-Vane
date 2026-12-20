@@ -1,0 +1,46 @@
+---
+import type { QA } from '../i18n/schema';
+import { type Lang, t } from '../i18n/utils';
+
+interface Props { lang: Lang; items: QA[]; title?: string; intro?: string; surface?: boolean }
+const { lang, items, title, intro, surface = false } = Astro.props;
+const c = t(lang);
+---
+<section class:list={['section', { 'section--surface': surface }]} id="faq" aria-labelledby="faq-title">
+  <div class="container faq">
+    <div class="faq-head" data-reveal>
+      <span class="label">{c.ui.faqEyebrow}</span>
+      <h2 id="faq-title">{title ?? c.ui.faqTitle}</h2>
+      <p class="muted">{intro ?? c.ui.faqIntro}</p>
+    </div>
+    <div class="faq-list" data-reveal>
+      {items.map((item) => (
+        <details class="faq-item">
+          <summary>
+            <h3>{item.q}</h3>
+            <span class="toggle" aria-hidden="true"></span>
+          </summary>
+          <p>{item.a}</p>
+        </details>
+      ))}
+    </div>
+  </div>
+</section>
+
+<style>
+  .faq { display: grid; grid-template-columns: 1fr 1.7fr; gap: clamp(2rem, 6vw, 6rem); align-items: start; }
+  .faq-head { position: sticky; top: calc(var(--header-h) + 2rem); }
+  .faq-head p { margin: 0; }
+  .faq-list { border-top: 1px solid var(--border); }
+  .faq-item { border-bottom: 1px solid var(--border); }
+  summary { list-style: none; cursor: pointer; display: flex; justify-content: space-between; align-items: flex-start; gap: 1.5rem; padding: 1.35rem 0; }
+  summary::-webkit-details-marker { display: none; }
+  summary h3 { margin: 0; font-size: 1.05rem; font-weight: 600; line-height: 1.5; }
+  summary:hover h3 { color: var(--primary); }
+  .toggle { flex: none; position: relative; width: 14px; height: 14px; margin-top: 0.45rem; }
+  .toggle::before, .toggle::after { content: ''; position: absolute; left: 0; top: 6px; width: 14px; height: 2px; background: var(--ink); transition: transform 0.2s; }
+  .toggle::after { transform: rotate(90deg); }
+  .faq-item[open] .toggle::after { transform: rotate(0deg); }
+  .faq-item p { margin: -0.25rem 0 1.5rem; color: var(--muted); max-width: 62ch; }
+  @media (max-width: 860px) { .faq { grid-template-columns: 1fr; } .faq-head { position: static; } }
+</style>

@@ -1,0 +1,87 @@
+---
+import Logo from './Logo.astro';
+import Icon from './Icon.astro';
+import { FEATURE_PAGES } from '../data/pages';
+import { SITE, LEGAL } from '../config';
+import { type Lang, href, t, whatsappLink } from '../i18n/utils';
+
+interface Props { lang: Lang; path: string }
+const { lang, path } = Astro.props;
+const c = t(lang);
+const year = new Date().getFullYear();
+const company = [
+  { label: c.ui.nav.pricing, path: '/pricing/' },
+  { label: c.ui.nav.compare, path: '/compare/odoo-alternative/' },
+  { label: c.ui.nav.blog, path: '/blog/' },
+  { label: c.ui.nav.about, path: '/about/' },
+  { label: c.ui.nav.contact, path: '/contact/' },
+  { label: c.ui.bookDemo, path: '/book-demo/' },
+];
+const legal = [
+  { label: c.legalNav.terms, path: '/terms/' },
+  { label: c.legalNav.privacy, path: '/privacy/' },
+  { label: c.legalNav.refund, path: '/refund-policy/' },
+];
+const socials = Object.entries(SITE.social).filter(([, v]) => v);
+---
+<footer class="footer">
+  <div class="container">
+    <div class="top">
+      <div class="about">
+        <a href={href(lang, '/')} aria-label={c.ui.home}><Logo lang={lang} light /></a>
+        <p>{c.ui.footerTagline}</p>
+        <div class="contacts">
+          <a href={whatsappLink()} target="_blank" rel="noopener"><Icon name="message-circle" size={16} /> <span dir="ltr">{SITE.whatsappDisplay}</span></a>
+          <a href={`mailto:${SITE.email}`}><Icon name="mail" size={16} /> {SITE.email}</a>
+        </div>
+        {socials.length > 0 && (
+          <div class="socials">
+            {socials.map(([name, url]) => <a href={url} target="_blank" rel="noopener" class="social">{name}</a>)}
+          </div>
+        )}
+      </div>
+      <div>
+        <h3>{c.ui.footerProduct}</h3>
+        <ul>{FEATURE_PAGES.map((f) => <li><a href={href(lang, `/${f.slug}/`)}>{c.features[f.slug].nav.title}</a></li>)}</ul>
+      </div>
+      <div>
+        <h3>{c.ui.footerCompany}</h3>
+        <ul>{company.map((l) => <li><a href={href(lang, l.path)}>{l.label}</a></li>)}</ul>
+      </div>
+      <div>
+        <h3>{c.ui.footerLegal}</h3>
+        <ul>{legal.map((l) => <li><a href={href(lang, l.path)}>{l.label}</a></li>)}</ul>
+        <p class="mor">{c.ui.footerMor}</p>
+      </div>
+    </div>
+    <div class="bottom">
+      <p>© {year} {LEGAL.legalName}. {c.ui.rights}</p>
+      <div class="langs">
+        <a href={href('en', path)} hreflang="en" lang="en" aria-current={lang === 'en' ? 'true' : undefined}>English</a>
+        <a href={href('ar', path)} hreflang="ar" lang="ar" aria-current={lang === 'ar' ? 'true' : undefined}>العربية</a>
+      </div>
+    </div>
+  </div>
+</footer>
+
+<style>
+  .footer { background: var(--ink); color: #94a3b8; padding: 4.5rem 0 2rem; font-size: 0.95rem; }
+  .top { display: grid; grid-template-columns: 1.6fr 1fr 1fr 1.2fr; gap: 2.5rem; }
+  .about p { margin: 1rem 0 1.25rem; max-width: 34ch; }
+  h3 { color: #fff; font-size: 0.9rem; font-weight: 600; letter-spacing: 0; margin-bottom: 1rem; }
+  ul { list-style: none; padding: 0; margin: 0; display: grid; gap: 0.6rem; }
+  a { color: #cbd5e1; }
+  a:hover { color: #fff; }
+  .contacts { display: grid; gap: 0.55rem; }
+  .contacts a { display: inline-flex; align-items: center; gap: 0.5rem; }
+  .socials { display: flex; gap: 1rem; margin-top: 1rem; text-transform: capitalize; }
+  .mor { font-size: 0.8rem; margin-top: 1.25rem; line-height: 1.6; color: #64748b; }
+  .bottom { margin-top: 3.5rem; padding-top: 1.5rem; border-top: 1px solid #1e293b; display: flex; justify-content: space-between; gap: 1rem; flex-wrap: wrap; font-size: 0.875rem; }
+  .bottom p { margin: 0; }
+  .langs { display: flex; gap: 1.25rem; }
+  .langs a[lang='ar'] { font-family: var(--font-ar); }
+  .langs a[lang='en'] { font-family: var(--font-en); }
+  .langs a[aria-current] { color: #fff; }
+  @media (max-width: 900px) { .top { grid-template-columns: 1fr 1fr; } .about { grid-column: 1 / -1; } }
+  @media (max-width: 520px) { .top { grid-template-columns: 1fr; } }
+</style>

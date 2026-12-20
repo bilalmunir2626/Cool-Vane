@@ -1,0 +1,21 @@
+---
+import Icon from './Icon.astro';
+import { SITE } from '../config';
+import { type Lang, href, t } from '../i18n/utils';
+
+interface Props { lang: Lang; dark?: boolean; large?: boolean }
+const { lang, dark = false, large = true } = Astro.props;
+const c = t(lang);
+// "Book a demo" opens your Calendly link (set in src/config.ts)
+const demo = SITE.calendlyUrl;
+const start = href(lang, SITE.getStartedUrl);
+const ext = (u: string) => /^https?:/.test(u);
+---
+<div class="btn-row">
+  <a href={demo} class:list={['btn btn--cta', { 'btn--lg': large }]} target={ext(demo) ? '_blank' : undefined} rel={ext(demo) ? 'noopener' : undefined} data-cta="book-demo">
+    {c.ui.bookDemo}
+  </a>
+  <a href={start} class:list={['btn', dark ? 'btn--outline-light' : 'btn--outline', { 'btn--lg': large }]} target={ext(start) ? '_blank' : undefined} rel={ext(start) ? 'noopener' : undefined} data-cta="get-started">
+    {c.ui.getStarted} <Icon name="arrow-right" size={17} class="arrow flip" />
+  </a>
+</div>

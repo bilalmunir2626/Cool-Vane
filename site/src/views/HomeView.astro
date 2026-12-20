@@ -1,0 +1,244 @@
+---
+import Layout from '../layouts/Layout.astro';
+import Icon from '../components/Icon.astro';
+import CTAButtons from '../components/CTAButtons.astro';
+import FAQ from '../components/FAQ.astro';
+import CTABand from '../components/CTABand.astro';
+import Testimonials from '../components/Testimonials.astro';
+import { FEATURE_PAGES } from '../data/pages';
+import { type Lang, t, href } from '../i18n/utils';
+import { faqSchema, softwareSchema } from '../i18n/schema';
+
+interface Props { lang: Lang }
+const { lang } = Astro.props;
+const c = t(lang);
+const h = c.home;
+const url = new URL(href(lang, '/'), Astro.site).href;
+const schema = [
+  softwareSchema({ url, description: h.meta.description, lang, features: h.features.items.map((f) => f.title) }),
+  faqSchema(h.faq),
+];
+const num = (n: number) => n.toLocaleString('en-US');
+---
+<Layout lang={lang} path="/" title={h.meta.title} description={h.meta.description} schema={schema}>
+  <!-- HERO: text only, with the module list on the right -->
+  <section class="hero">
+    <div class="container hero-grid">
+      <div class="hero-copy">
+        <span class="label" data-reveal>{h.hero.kicker}</span>
+        <h1 data-reveal style="--d:60ms">{h.hero.title}</h1>
+        <p class="lead" data-reveal style="--d:120ms">{h.hero.lead}</p>
+        <div data-reveal style="--d:180ms"><CTAButtons lang={lang} /></div>
+        <ul class="facts" data-reveal style="--d:240ms">
+          {h.hero.facts.map((x) => <li><Icon name="check" size={16} /> {x}</li>)}
+        </ul>
+      </div>
+      <nav class="modules" aria-labelledby="modules-title" data-reveal style="--d:160ms">
+        <p class="modules-title" id="modules-title">{h.hero.modulesTitle}</p>
+        <ul>
+          {FEATURE_PAGES.map((p) => (
+            <li>
+              <a href={href(lang, `/${p.slug}/`)}>
+                <Icon name={p.icon} size={20} />
+                <span class="m-text">
+                  <b>{c.features[p.slug].nav.title}</b>
+                  <span>{c.features[p.slug].nav.desc}</span>
+                </span>
+                <Icon name="arrow-right" size={16} class="arrow flip m-arrow" />
+              </a>
+            </li>
+          ))}
+        </ul>
+      </nav>
+    </div>
+  </section>
+
+  <!-- PROBLEM -->
+  <section class="section">
+    <div class="container">
+      <div class="split-head" data-reveal>
+        <div>
+          <span class="label">{h.problems.label}</span>
+          <h2>{h.problems.title}</h2>
+        </div>
+        <p>{h.problems.lead}</p>
+      </div>
+      <ol class="spec-grid spec-grid--4 problems" data-reveal>
+        {h.problems.items.map((p, i) => (
+          <li>
+            <span class="num">{String(i + 1).padStart(2, '0')}</span>
+            <h3>{p.title}</h3>
+            <p>{p.text}</p>
+          </li>
+        ))}
+      </ol>
+    </div>
+  </section>
+
+  <!-- FEATURES -->
+  <section class="section section--surface" id="features">
+    <div class="container">
+      <div class="section-head" data-reveal>
+        <span class="label">{h.features.label}</span>
+        <h2>{h.features.title}</h2>
+        <p>{h.features.lead}</p>
+      </div>
+      <div class="spec-grid" data-reveal>
+        {h.features.items.map((f) => (
+          f.link ? (
+            <a href={href(lang, f.link)}>
+              <Icon name={f.icon} size={22} />
+              <h3>{f.title}</h3>
+              <p>{f.text}</p>
+              <span class="more">{c.ui.learnMore} <Icon name="arrow-right" size={15} class="arrow flip" /></span>
+            </a>
+          ) : (
+            <div>
+              <Icon name={f.icon} size={22} />
+              <h3>{f.title}</h3>
+              <p>{f.text}</p>
+            </div>
+          )
+        ))}
+      </div>
+    </div>
+  </section>
+
+  <!-- HOW IT WORKS -->
+  <section class="section">
+    <div class="container">
+      <div class="split-head" data-reveal>
+        <div>
+          <span class="label">{h.how.label}</span>
+          <h2>{h.how.title}</h2>
+        </div>
+        <p>{h.how.lead}</p>
+      </div>
+      <ol class="steps" data-reveal>
+        {h.how.steps.map((s) => (
+          <li><h3>{s.title}</h3><p>{s.text}</p></li>
+        ))}
+      </ol>
+    </div>
+  </section>
+
+  <!-- PROFIT -->
+  <section class="section section--surface">
+    <div class="container profit">
+      <div data-reveal>
+        <span class="label">{h.profit.label}</span>
+        <h2>{h.profit.title}</h2>
+        <p class="lead">{h.profit.lead}</p>
+        <ul class="check-list">
+          {h.profit.points.map((p) => <li><Icon name="check" size={18} /> <span>{p}</span></li>)}
+        </ul>
+        <a href={href(lang, '/profit-reports/')} class="text-link profit-link">{h.profit.cta} <Icon name="arrow-right" size={16} class="arrow flip" /></a>
+      </div>
+      <figure class="statement" data-reveal style="--d:120ms">
+        <figcaption>
+          <b>{h.profit.cardTitle}</b>
+          <span>{h.profit.period}</span>
+        </figcaption>
+        <table>
+          <thead class="sr-only"><tr><th scope="col">{h.profit.cardTitle}</th><th scope="col">{c.ui.kwd}</th></tr></thead>
+          <tbody>
+            {h.profit.rows.map((r) => (
+              <tr>
+                <th scope="row">{r.label}</th>
+                <td dir="ltr">{r.sign === '-' ? '−' : ''}{num(r.value)} <small>{c.ui.kwd}</small></td>
+              </tr>
+            ))}
+          </tbody>
+          <tfoot>
+            <tr>
+              <th scope="row">{h.profit.net}</th>
+              <td dir="ltr">{num(h.profit.netValue)} <small>{c.ui.kwd}</small></td>
+            </tr>
+          </tfoot>
+        </table>
+        <p class="note">{h.profit.note}</p>
+      </figure>
+    </div>
+  </section>
+
+  <!-- MADE FOR THE GULF -->
+  <section class="section">
+    <div class="container">
+      <div class="split-head" data-reveal>
+        <div>
+          <span class="label">{h.gulf.label}</span>
+          <h2>{h.gulf.title}</h2>
+        </div>
+        <p>{h.gulf.lead}</p>
+      </div>
+      <div class="spec-grid spec-grid--4" data-reveal>
+        {h.gulf.points.map((p) => (
+          <div>
+            <Icon name={p.icon} size={22} />
+            <h3>{p.title}</h3>
+            <p>{p.text}</p>
+          </div>
+        ))}
+      </div>
+    </div>
+  </section>
+
+  <Testimonials lang={lang} />
+  <FAQ lang={lang} items={h.faq} surface />
+  <CTABand lang={lang} />
+</Layout>
+
+<style>
+  /* Hero */
+  .hero { padding: calc(var(--header-h) + clamp(3.5rem, 7vw, 6rem)) 0 clamp(4rem, 7vw, 6rem); border-bottom: 1px solid var(--border); }
+  .hero-grid { display: grid; grid-template-columns: 1.25fr 1fr; gap: clamp(2.5rem, 6vw, 6rem); align-items: center; }
+  .hero h1 { max-width: 14ch; margin-bottom: 1.5rem; }
+  .hero .lead { margin-bottom: 2.25rem; }
+  .facts { list-style: none; margin: 2.25rem 0 0; padding: 1.5rem 0 0; border-top: 1px solid var(--border); display: grid; grid-template-columns: repeat(2, max-content); gap: 0.6rem 2rem; font-size: 0.95rem; color: var(--text); }
+  .facts li { display: flex; align-items: center; gap: 0.5rem; }
+  .facts :global(.icon) { color: var(--success); flex: none; }
+
+  .modules { border: 1px solid var(--border); border-radius: var(--radius-lg); background: #fff; }
+  .modules-title { margin: 0; padding: 1rem 1.25rem; font-size: 0.8125rem; font-weight: 600; color: var(--muted); border-bottom: 1px solid var(--border); text-transform: uppercase; letter-spacing: 0.06em; }
+  :global(html[lang='ar']) .modules-title { text-transform: none; letter-spacing: 0; font-size: 0.9rem; }
+  .modules ul { list-style: none; margin: 0; padding: 0; }
+  .modules li + li { border-top: 1px solid var(--border); }
+  .modules a { display: flex; align-items: center; gap: 1rem; padding: 1rem 1.25rem; color: var(--text); transition: background-color 0.15s; }
+  .modules a:hover { background: var(--surface); }
+  .modules a > :global(.icon:first-child) { flex: none; color: var(--primary); }
+  .m-text { flex: 1; min-width: 0; display: grid; gap: 0.1rem; }
+  .m-text b { color: var(--ink); font-weight: 600; font-size: 0.975rem; }
+  .m-text span { color: var(--muted); font-size: 0.875rem; line-height: 1.45; }
+  .modules :global(.m-arrow) { flex: none; color: var(--muted); }
+  .modules a:hover :global(.m-arrow) { color: var(--primary); }
+
+  @media (max-width: 960px) {
+    .hero-grid { grid-template-columns: 1fr; }
+    .hero h1 { max-width: 18ch; }
+  }
+  @media (max-width: 480px) { .facts { grid-template-columns: 1fr; } }
+
+  /* Problems */
+  .problems { list-style: none; margin: 0; padding: 0; }
+  .num { display: block; font-size: 0.875rem; font-weight: 600; color: var(--cta-600); font-variant-numeric: tabular-nums; }
+  .problems h3 { margin-top: 1rem; }
+
+  /* Profit */
+  .profit { display: grid; grid-template-columns: 1fr 1fr; gap: clamp(2.5rem, 6vw, 6rem); align-items: center; }
+  .profit .lead { margin-bottom: 1.75rem; }
+  .profit-link { margin-top: 2rem; }
+  .statement { margin: 0; background: #fff; border: 1px solid var(--border); border-radius: var(--radius-lg); padding: 1.75rem; }
+  .statement figcaption { display: flex; justify-content: space-between; align-items: baseline; gap: 1rem; padding-bottom: 1rem; border-bottom: 2px solid var(--ink); }
+  .statement figcaption b { color: var(--ink); font-size: 1.05rem; }
+  .statement figcaption span { color: var(--muted); font-size: 0.875rem; }
+  .statement table { width: 100%; border-collapse: collapse; font-variant-numeric: tabular-nums; }
+  .statement th, .statement td { padding: 0.85rem 0; border-bottom: 1px solid var(--border); font-weight: 400; }
+  .statement th { text-align: start; color: var(--text); }
+  .statement td { text-align: end; color: var(--ink); white-space: nowrap; }
+  :global([dir='rtl']) .statement td { text-align: left; }
+  .statement small { color: var(--muted); font-size: 0.8em; }
+  .statement tfoot th, .statement tfoot td { border-bottom: 0; border-top: 2px solid var(--ink); padding-top: 1rem; font-weight: 650; color: var(--ink); font-size: 1.125rem; }
+  .statement tfoot td { color: var(--success); }
+  .statement .note { margin: 1rem 0 0; font-size: 0.8125rem; color: var(--muted); }
+  @media (max-width: 900px) { .profit { grid-template-columns: 1fr; } }
+</style>

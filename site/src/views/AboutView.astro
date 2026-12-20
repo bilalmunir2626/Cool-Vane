@@ -1,0 +1,71 @@
+---
+import Layout from '../layouts/Layout.astro';
+import PageHero from '../components/PageHero.astro';
+import Icon from '../components/Icon.astro';
+import FAQ from '../components/FAQ.astro';
+import CTABand from '../components/CTABand.astro';
+import { type Lang, t } from '../i18n/utils';
+import { faqSchema } from '../i18n/schema';
+
+interface Props { lang: Lang }
+const { lang } = Astro.props;
+const c = t(lang);
+const p = c.about;
+const path = '/about/';
+const crumbs = [{ name: c.ui.nav.about, path }];
+---
+<Layout lang={lang} path={path} title={p.meta.title} description={p.meta.description} schema={[faqSchema(p.faq)]} breadcrumbs={crumbs}>
+  <PageHero lang={lang} eyebrow={p.hero.eyebrow} title={p.hero.title} lead={p.hero.lead} crumbs={crumbs} />
+
+  <section class="section">
+    <div class="container story">
+      <div data-reveal>
+        <h2>{p.story.title}</h2>
+        {p.story.paras.map((x) => <p>{x}</p>)}
+      </div>
+      <aside class="mission" data-reveal style="--d:100ms">
+        <span class="label">{p.mission.title}</span>
+        <p>{p.mission.text}</p>
+      </aside>
+    </div>
+  </section>
+
+  <section class="section section--surface">
+    <div class="container">
+      <div class="section-head" data-reveal><span class="label">{p.values.eyebrow}</span><h2>{p.values.title}</h2></div>
+      <div class="spec-grid spec-grid--4" data-reveal>
+        {p.values.items.map((v) => (
+          <div>
+            <Icon name={v.icon} size={22} />
+            <h3>{v.title}</h3><p>{v.text}</p>
+          </div>
+        ))}
+      </div>
+    </div>
+  </section>
+
+  <section class="section">
+    <div class="container who-grid">
+      <div data-reveal><h2>{p.who.title}</h2><p class="lead">{p.who.lead}</p></div>
+      <ul class="check-list who" data-reveal style="--d:100ms">
+        {p.who.items.map((w) => <li><Icon name="check" size={18} /> <span>{w}</span></li>)}
+      </ul>
+    </div>
+  </section>
+
+  <FAQ lang={lang} items={p.faq} surface />
+  <CTABand lang={lang} />
+</Layout>
+
+<style>
+  .story { display: grid; grid-template-columns: 1.4fr 1fr; gap: clamp(2rem, 6vw, 6rem); align-items: start; }
+  .story p { color: #334155; font-size: 1.0625rem; max-width: 64ch; }
+  .mission { border-inline-start: 3px solid var(--primary); padding: 0.25rem 0; padding-inline-start: 1.75rem; margin-top: 3.25rem; }
+  .mission p { margin: 0; color: var(--ink); font-size: 1.25rem; line-height: 1.55; }
+  .who-grid { display: grid; grid-template-columns: 1fr 1fr; gap: clamp(2rem, 6vw, 6rem); align-items: start; }
+  .who { grid-template-columns: 1fr 1fr; gap: 0.9rem 2rem; padding-top: 0.5rem; }
+  .who li { color: var(--ink); font-weight: 500; }
+  .who :global(.icon) { color: var(--success); }
+  @media (max-width: 900px) { .story, .who-grid { grid-template-columns: 1fr; } .mission { margin-top: 0; } }
+  @media (max-width: 520px) { .who { grid-template-columns: 1fr; } }
+</style>

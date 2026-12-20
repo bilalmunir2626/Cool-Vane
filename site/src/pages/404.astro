@@ -1,0 +1,23 @@
+---
+import Layout from '../layouts/Layout.astro';
+import Icon from '../components/Icon.astro';
+---
+<Layout lang="en" path="/404/" title="Page not found" description="This page does not exist." noindex>
+  <section class="page-hero center nf">
+    <div class="container">
+      <p class="code">Error 404</p>
+      <h1>Page not found</h1>
+      <p class="lead" style="margin-inline:auto">The page you are looking for has moved or does not exist.</p>
+      <p class="lead" lang="ar" dir="rtl" style="margin-inline:auto;font-family:var(--font-ar)">الصفحة التي تبحث عنها غير موجودة أو تم نقلها.</p>
+      <div class="btn-row" style="justify-content:center;margin-top:2rem">
+        <a href="/" class="btn btn--primary">Go to homepage <Icon name="arrow-right" size={18} class="arrow" /></a>
+        <a href="/ar/" class="btn btn--outline" lang="ar" style="font-family:var(--font-ar)">الصفحة الرئيسية</a>
+      </div>
+    </div>
+  </section>
+</Layout>
+<style>
+  .nf { min-height: 80vh; display: grid; place-items: center; }
+  .nf { border-bottom: 0; }
+  .code { font-size: 0.95rem; font-weight: 600; color: var(--primary); margin-bottom: 1rem; letter-spacing: 0.04em; }
+</style>

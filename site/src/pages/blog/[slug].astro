@@ -1,0 +1,11 @@
+---
+import { getCollection } from 'astro:content';
+import BlogPostView from '../../views/BlogPostView.astro';
+
+export async function getStaticPaths() {
+  const posts = await getCollection('blog', (e) => e.id.startsWith('en/'));
+  return posts.map((post) => ({ params: { slug: post.id.split('/')[1] }, props: { post } }));
+}
+const { post } = Astro.props;
+---
+<BlogPostView lang="en" post={post} />

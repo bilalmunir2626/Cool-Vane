@@ -1,0 +1,28 @@
+---
+import CTAButtons from './CTAButtons.astro';
+import { type Lang, t } from '../i18n/utils';
+interface Props { lang: Lang; title?: string; text?: string }
+const { lang, title, text } = Astro.props;
+const c = t(lang);
+---
+<section class="cta">
+  <div class="container cta-inner" data-reveal>
+    <div>
+      <h2>{title ?? c.ui.ctaTitle}</h2>
+      <p>{text ?? c.ui.ctaText}</p>
+    </div>
+    <div class="cta-actions">
+      <CTAButtons lang={lang} dark />
+      <p class="note">{c.ui.ctaPoints.join(' · ')}</p>
+    </div>
+  </div>
+</section>
+<style>
+  .cta { background: var(--primary); color: #dbe7f6; padding-block: clamp(4rem, 7vw, 6rem); }
+  .cta-inner { display: grid; grid-template-columns: 1.3fr 1fr; gap: 2rem 4rem; align-items: center; }
+  h2 { color: #fff; margin-bottom: 0.75rem; max-width: 18ch; }
+  p { margin: 0; font-size: 1.075rem; max-width: 52ch; }
+  .cta-actions { justify-self: end; }
+  .note { margin-top: 1rem; font-size: 0.875rem; color: #a9c3e6; }
+  @media (max-width: 860px) { .cta-inner { grid-template-columns: 1fr; } .cta-actions { justify-self: start; } }
+</style>

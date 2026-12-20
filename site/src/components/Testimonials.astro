@@ -1,0 +1,32 @@
+---
+// Shows only when you add REAL testimonials in src/config.ts (TESTIMONIALS list).
+import { TESTIMONIALS } from '../config';
+import { type Lang, t } from '../i18n/utils';
+interface Props { lang: Lang }
+const { lang } = Astro.props;
+const c = t(lang);
+---
+{TESTIMONIALS.length > 0 && (
+  <section class="section">
+    <div class="container">
+      <div class="section-head" data-reveal>
+        <span class="label">{c.ui.testimonialsEyebrow}</span>
+        <h2>{c.ui.testimonialsTitle}</h2>
+      </div>
+      <div class="spec-grid" data-reveal>
+        {TESTIMONIALS.map((tm) => (
+          <figure class="quote">
+            <blockquote>“{lang === 'ar' ? tm.quoteAr : tm.quote}”</blockquote>
+            <figcaption><b>{tm.name}</b><span>{lang === 'ar' ? tm.roleAr : tm.role}</span></figcaption>
+          </figure>
+        ))}
+      </div>
+    </div>
+  </section>
+)}
+<style>
+  .quote { margin: 0; display: flex; flex-direction: column; justify-content: space-between; }
+  blockquote { margin: 0 0 1.2rem; font-size: 1.05rem; color: var(--text); }
+  figcaption b { display: block; color: var(--ink); }
+  figcaption span { color: var(--muted); font-size: 0.9rem; }
+</style>
