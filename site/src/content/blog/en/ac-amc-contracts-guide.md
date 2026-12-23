@@ -1,5 +1,5 @@
 ---
-title: "AC AMC Contracts in Kuwait: A Practical Guide for Service Companies"
+title: "AC AMC Contracts in Kuwait: A Practical Guide"
 description: "What to include in an air conditioning annual maintenance contract, how to price it from real costs, and how to never miss a visit or renewal."
 date: 2026-12-10
 tags: ["AMC", "Kuwait", "AC maintenance"]
@@ -44,15 +44,15 @@ After the first year, compare the price with the actual cost of the contract. If
 
 The biggest AMC losses are silent: a visit that never happened, or a renewal nobody followed up. A customer who paid for four visits and received two will not renew. A contract that expires without a call goes to a competitor.
 
-The fix is a system that:
+The fix is [AMC management software](/amc-management-software/) that:
 
 - creates the full visit schedule as soon as the contract is signed,
-- shows upcoming and overdue visits on the dispatch calendar,
+- shows upcoming and overdue visits on the [technician dispatch](/technician-dispatch/) calendar,
 - reminds the customer on WhatsApp before each visit, and
 - alerts you 30, 15 and 7 days before the contract ends.
 
 ## Measure the profit of every contract
 
-Finally, track each AMC like a small business. Record the parts used and the time spent at every visit, and compare it with the contract value. You will quickly see which contract types, sizes and customers are profitable, and which ones you should price differently next year.
+Finally, track each AMC like a small business. Record the parts used and the time spent at every visit, and compare it with the contract value. Your [HVAC profit reports](/profit-reports/) will quickly show which contract types, sizes and customers are profitable, and which ones you should price differently next year.
 
 Running AMCs well is the difference between a stressful summer and a steady, growing company.

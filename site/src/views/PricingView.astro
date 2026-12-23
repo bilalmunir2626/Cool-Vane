@@ -22,6 +22,7 @@ const productSchema = {
   '@type': 'Product',
   name: `${lang === 'ar' ? SITE.brandAr : SITE.brand} — ${p.schemaName}`,
   description: p.meta.description,
+  image: new URL('/og-image.jpg', Astro.site).href,
   brand: { '@type': 'Brand', name: SITE.brand },
   offers: PRICING.plans.map((pl) => ({
     '@type': 'Offer',

@@ -39,7 +39,7 @@ export const en = {
     whatYouGet: 'What you get',
     howItWorks: 'How it works',
     keyPoints: 'In short',
-    relatedTitle: 'Explore more features',
+    relatedTitle: 'More HVAC software features',
     readMore: 'Read article',
     lastUpdated: 'Last updated',
     onThisPage: 'On this page',
@@ -47,16 +47,36 @@ export const en = {
 
   legalNav: { terms: 'Terms & Conditions', privacy: 'Privacy Policy', refund: 'Refund Policy' },
 
+  // SEO: heading (H2) above the FAQ on each page. Keep the page's own keyword in it.
+  // Pages that are not listed here use ui.faqTitle.
+  faqTitles: {
+    '/': 'HVAC software in Kuwait: questions owners ask',
+    '/hvac-crm/': 'HVAC CRM questions AC companies ask',
+    '/amc-management-software/': 'AMC software questions, answered',
+    '/ac-maintenance-software/': 'AC maintenance software questions, answered',
+    '/technician-dispatch/': 'HVAC dispatch questions, answered',
+    '/hvac-invoicing/': 'HVAC invoicing questions, answered',
+    '/profit-reports/': 'AC company profit questions owners ask',
+    '/pricing/': 'HVAC software pricing questions',
+    '/compare/odoo-alternative/': 'Odoo alternative questions, answered',
+    '/about/': `Questions about ${B}`,
+    '/contact/': 'Support and setup questions',
+    '/book-demo/': 'Questions about the demo',
+    '/blog/': 'Questions about running an AC company in Kuwait',
+    '/blog/ac-amc-contracts-guide/': 'AC AMC contract questions, answered',
+    '/blog/ac-company-monthly-profit/': 'Questions about AC company profit',
+  },
+
   // ================= HOME =================
   home: {
     meta: {
-      title: `HVAC Software Kuwait | AC Maintenance, AMC & Job Management | ${B}`,
-      description: `${B} is HVAC and AC maintenance software for companies in Kuwait and the Gulf. Manage leads, jobs, AMC contracts, technicians, invoices, payroll and monthly profit in English and Arabic.`,
+      title: `HVAC Software Kuwait | AC Maintenance & AMC | ${B}`,
+      description: `${B} is HVAC software for AC companies in Kuwait and the Gulf: leads, jobs, AMC contracts, dispatch, invoices, payroll and profit, in English and Arabic.`,
     },
     hero: {
-      kicker: 'HVAC software for Kuwait and the Gulf',
+      kicker: 'HVAC software for Kuwait and the Gulf', // this line is the H1
       title: 'Run your AC company from one system',
-      lead: 'Leads, jobs, technicians, AMC contracts, invoices and payroll, in English and Arabic. At the end of every month you see exactly what you made.',
+      lead: `${B} is HVAC software for AC companies: leads, jobs, technicians, AMC contracts, invoices and payroll, in English and Arabic. Every month you see exactly what you made.`,
       facts: ['English and Arabic', 'Invoices in KWD, VAT-ready', 'WhatsApp built in', 'Works on any phone'],
       modulesTitle: 'Modules',
     },
@@ -73,8 +93,8 @@ export const en = {
     },
     features: {
       label: 'Features',
-      title: 'Everything your office and technicians need',
-      lead: 'One connected system, from the first enquiry to the month-end report. Every record feeds the next, so nothing is typed twice.',
+      title: 'HVAC management software for your office and technicians',
+      lead: 'HVAC CRM, AC maintenance jobs, dispatch, invoices and reports in one connected system. Every record feeds the next, so nothing is typed twice.',
       items: [
         { icon: 'user-plus', title: 'Leads and sources', text: 'Log every enquiry from WhatsApp, calls, Instagram, Google and referrals, and see which source brings paying jobs.', link: '/hvac-crm/' },
         { icon: 'users', title: 'Customers and sites', text: 'Each customer with their addresses, AC units and full visit history in one record.' },
@@ -92,7 +112,7 @@ export const en = {
     },
     how: {
       label: 'How it works',
-      title: 'From the first message to the month-end report',
+      title: 'HVAC job management from first call to profit',
       lead: 'Each step uses the data from the one before, so your numbers stay accurate without extra work.',
       steps: [
         { title: 'Log the enquiry', text: 'A WhatsApp message or call becomes a lead, with its source recorded.' },
@@ -103,7 +123,7 @@ export const en = {
     },
     profit: {
       label: 'Profit reports',
-      title: 'See what is left at the end of every month',
+      title: 'See your AC company’s real profit every month',
       lead: `Most software stops at the invoice. ${B} carries on to the net profit, so decisions are based on numbers rather than guesswork.`,
       points: [
         'Parts used on each job are deducted from what the customer paid',
@@ -127,7 +147,7 @@ export const en = {
     },
     gulf: {
       label: 'Made for the Gulf',
-      title: 'Arabic, WhatsApp and KWD are built in, not added later',
+      title: 'HVAC software in Arabic, with WhatsApp and KWD built in',
       lead: 'Designed around how AC companies in Kuwait and the GCC actually work, rather than translated from a foreign product.',
       points: [
         { icon: 'languages', title: 'Arabic and English', text: 'Every screen, invoice and report in both languages, with a proper right-to-left layout.' },
@@ -170,13 +190,13 @@ export const en = {
     'hvac-crm': {
       nav: { title: 'HVAC CRM', desc: 'Leads, customers and follow-ups' },
       meta: {
-        title: `HVAC CRM Kuwait | Lead & Customer Management for AC Companies | ${B}`,
-        description: `HVAC CRM for Kuwait and the Gulf. Capture leads from WhatsApp, calls and ads, track lead sources, follow up on time and turn enquiries into paid AC jobs. English and Arabic.`,
+        title: `HVAC CRM Kuwait | CRM Software for AC Companies | ${B}`,
+        description: `HVAC CRM for AC companies in Kuwait and the Gulf. Capture leads from WhatsApp, calls and ads, track their source and follow up on time. English and Arabic.`,
       },
       hero: {
-        eyebrow: 'HVAC CRM for Kuwait',
+        eyebrow: 'HVAC CRM software for Kuwait and the Gulf',
         title: 'Turn every AC enquiry into a booked job',
-        lead: `${B} CRM captures leads from WhatsApp, calls, Instagram, Google and referrals, tracks where each one came from and reminds your team to follow up, so fewer customers slip away.`,
+        lead: `${B} is an HVAC CRM that captures leads from WhatsApp, calls, Instagram, Google and referrals, tracks their source and reminds your team to follow up, so fewer customers slip away.`,
       },
       answer: {
         title: 'What is an HVAC CRM?',
@@ -184,7 +204,7 @@ export const en = {
         points: ['Every enquiry logged with its source', 'Follow-up reminders so no lead goes cold', 'Full customer history: units, visits, invoices', 'Lead-to-job conversion by source and by staff'],
       },
       benefits: {
-        title: 'A CRM made for AC companies, not for software sales teams',
+        title: 'An HVAC CRM made for AC companies, not for sales teams',
         lead: 'Generic CRMs are built for sales pipelines. Yours needs units, sites, visits and technicians.',
         items: [
           { icon: 'target', title: 'Lead source tracking', text: 'Tag each lead as WhatsApp, call, Instagram, Google, website or referral and see cost per won job by source.' },
@@ -196,7 +216,7 @@ export const en = {
         ],
       },
       steps: {
-        title: 'From enquiry to customer in four steps',
+        title: 'HVAC lead management in four steps',
         items: [
           ['Log the enquiry', 'Add a lead in seconds from a call or WhatsApp message, with its source.'],
           ['Qualify and quote', 'Record the units and problem, and send a price on WhatsApp.'],
@@ -216,13 +236,13 @@ export const en = {
     'amc-management-software': {
       nav: { title: 'AMC Management', desc: 'Annual maintenance contracts & renewals' },
       meta: {
-        title: `AMC Management Software Kuwait | AC Annual Maintenance Contracts | ${B}`,
-        description: `AMC management software for AC and HVAC companies in Kuwait and the Gulf. Schedule preventive visits automatically, send WhatsApp reminders and never miss a contract renewal.`,
+        title: `AMC Management Software Kuwait | AC Contracts | ${B}`,
+        description: `AMC management software for AC companies in Kuwait and the Gulf. Schedule maintenance visits automatically, send WhatsApp reminders and never miss a renewal.`,
       },
       hero: {
-        eyebrow: 'AMC management software',
+        eyebrow: 'AMC management software for AC companies in Kuwait',
         title: 'Never miss an AMC visit or renewal again',
-        lead: `${B} schedules every preventive visit in your annual maintenance contracts, reminds technicians and customers, and alerts you before renewal so recurring revenue keeps coming.`,
+        lead: `${B} schedules every preventive visit in your AC annual maintenance contracts, reminds technicians and customers, and alerts you before renewal so recurring revenue keeps coming.`,
       },
       answer: {
         title: 'What is AMC management software?',
@@ -230,7 +250,7 @@ export const en = {
         points: ['Visit schedule created from the contract automatically', 'Reminders to technicians and customers on WhatsApp', 'Renewal alerts 30, 15 and 7 days before expiry', 'Profit per contract, after parts and labour'],
       },
       benefits: {
-        title: 'Turn AMC contracts into reliable monthly income',
+        title: 'Turn AC maintenance contracts into monthly income',
         lead: 'AMC is the most valuable revenue in an AC company. It deserves more than a spreadsheet.',
         items: [
           { icon: 'calendar-check', title: 'Automatic visit schedule', text: 'Choose monthly, quarterly or custom frequency. All visits for the year appear on the dispatch calendar.' },
@@ -242,7 +262,7 @@ export const en = {
         ],
       },
       steps: {
-        title: 'How AMC works in ' + B,
+        title: 'How AMC scheduling works in ' + B,
         items: [
           ['Create the contract', 'Add customer, units, price, start date and visit frequency.'],
           ['Visits auto-scheduled', 'Every preventive visit is placed on the calendar for the full term.'],
@@ -262,11 +282,11 @@ export const en = {
     'ac-maintenance-software': {
       nav: { title: 'AC Maintenance', desc: 'Jobs, parts and service history' },
       meta: {
-        title: `AC Maintenance Software Kuwait | Job & Service Management | ${B}`,
-        description: `AC maintenance software for Kuwait and the Gulf. Create service jobs, assign technicians, record parts cost and see profit per job. Bilingual English and Arabic.`,
+        title: `AC Maintenance Software Kuwait | Service Jobs | ${B}`,
+        description: `AC maintenance software for Kuwait and the Gulf. Create service jobs, assign technicians, record parts cost and see profit per job. English and Arabic.`,
       },
       hero: {
-        eyebrow: 'AC maintenance software Kuwait',
+        eyebrow: 'AC maintenance software for Kuwait and the Gulf',
         title: 'Every AC service job organised, from call to profit',
         lead: `${B} helps AC maintenance companies create jobs, send technicians, record parts used and get paid, then shows the real profit of each job automatically.`,
       },
@@ -276,7 +296,7 @@ export const en = {
         points: ['Jobs with status from booked to paid', 'Parts cost per job deducted from the charge', 'Unit history: every service, gas refill and repair', 'Photos and notes from technicians'],
       },
       benefits: {
-        title: 'Built for the way AC service really works',
+        title: 'AC service software built for the way you work',
         lead: 'Breakdowns, preventive visits, installations and repeat customers, all in one flow.',
         items: [
           { icon: 'wrench', title: 'Job management', text: 'Booked, assigned, on the way, in progress, done, invoiced and paid. Always know where each job stands.' },
@@ -288,7 +308,7 @@ export const en = {
         ],
       },
       steps: {
-        title: 'A service job in ' + B,
+        title: 'An AC service job in ' + B,
         items: [
           ['Customer calls or messages', 'Create the job with the problem, address and unit.'],
           ['Technician assigned', 'The job appears on the technician’s phone with directions.'],
@@ -308,13 +328,13 @@ export const en = {
     'technician-dispatch': {
       nav: { title: 'Technician Dispatch', desc: 'Calendar, routes and mobile jobs' },
       meta: {
-        title: `Technician Dispatch Software | HVAC Scheduling Kuwait | ${B}`,
-        description: `Technician dispatch and scheduling software for HVAC and AC companies in Kuwait and the Gulf. Drag-and-drop calendar, jobs on technicians’ phones and live job status.`,
+        title: `HVAC Dispatch & Scheduling Software Kuwait | ${B}`,
+        description: `HVAC dispatch software for AC companies in Kuwait and the Gulf. Schedule technicians on a drag-and-drop calendar, send jobs to their phones and see live status.`,
       },
       hero: {
-        eyebrow: 'Technician dispatch & scheduling',
+        eyebrow: 'HVAC dispatch and scheduling software for Kuwait',
         title: 'Send the right technician to the right job, every time',
-        lead: `${B} gives your office a drag-and-drop dispatch calendar and gives technicians their daily jobs on their phones. Fewer calls, fewer delays, more jobs per day.`,
+        lead: `${B} gives your office a drag-and-drop dispatch calendar and gives AC technicians their daily jobs on their phones. Fewer calls, fewer delays, more jobs per day.`,
       },
       answer: {
         title: 'What is technician dispatch software?',
@@ -322,7 +342,7 @@ export const en = {
         points: ['Calendar by day, week and technician', 'Jobs grouped by area to reduce driving', 'Technicians update status from their phone', 'Customers notified on WhatsApp when the technician is on the way'],
       },
       benefits: {
-        title: 'Dispatch that saves hours every day',
+        title: 'HVAC dispatch that saves hours every day',
         lead: 'Stop running the day from phone calls and WhatsApp voice notes.',
         items: [
           { icon: 'calendar-days', title: 'Drag-and-drop calendar', text: 'Move jobs between technicians and time slots in seconds. Changes reach phones instantly.' },
@@ -334,7 +354,7 @@ export const en = {
         ],
       },
       steps: {
-        title: 'A dispatch day in ' + B,
+        title: 'A day of HVAC scheduling in ' + B,
         items: [
           ['Jobs come in', 'New jobs and AMC visits land on the unassigned list.'],
           ['Office assigns', 'Drag each job to a technician and time slot on the calendar.'],
@@ -354,13 +374,13 @@ export const en = {
     'hvac-invoicing': {
       nav: { title: 'HVAC Invoicing', desc: 'Bilingual, VAT-ready invoices in KWD' },
       meta: {
-        title: `HVAC Invoicing Software Kuwait | VAT-Ready Bilingual Invoices | ${B}`,
-        description: `HVAC invoicing software for Kuwait and the Gulf. Bilingual English and Arabic invoices in KWD, VAT-ready, sent on WhatsApp in one tap, with payments tracked automatically.`,
+        title: `HVAC Invoicing Software Kuwait | VAT-Ready | ${B}`,
+        description: `HVAC invoicing software for Kuwait and the Gulf. English and Arabic invoices in KWD, VAT-ready, sent on WhatsApp in one tap, with payments tracked.`,
       },
       hero: {
-        eyebrow: 'HVAC invoicing · VAT-ready',
+        eyebrow: 'HVAC invoicing software for Kuwait, VAT-ready',
         title: 'Bilingual invoices in KWD, sent on WhatsApp in one tap',
-        lead: `${B} turns finished jobs into professional English and Arabic invoices, VAT-ready for Kuwait and the Gulf, and tracks who has paid and who has not.`,
+        lead: `${B} turns finished AC jobs into professional English and Arabic invoices, VAT-ready for Kuwait and the Gulf, and tracks who has paid and who has not.`,
       },
       answer: {
         title: 'What is HVAC invoicing software?',
@@ -368,7 +388,7 @@ export const en = {
         points: ['Invoice from a job in one click', 'English and Arabic on the same invoice', 'KWD with 3 decimals, other GCC currencies too', 'VAT fields ready when VAT applies'],
       },
       benefits: {
-        title: 'Get paid faster with less paperwork',
+        title: 'HVAC invoicing that gets you paid faster',
         lead: 'Stop typing invoices in Word and chasing payments from memory.',
         items: [
           { icon: 'zap', title: 'One-click invoices', text: 'Labour, parts and AMC charges flow from the job to the invoice automatically.' },
@@ -380,7 +400,7 @@ export const en = {
         ],
       },
       steps: {
-        title: 'From job to payment',
+        title: 'From AC job to invoice to payment',
         items: [
           ['Job is completed', 'Labour and parts are already on the job.'],
           ['Invoice is created', 'One click builds the bilingual invoice in KWD.'],
@@ -400,13 +420,13 @@ export const en = {
     'profit-reports': {
       nav: { title: 'Profit Reports', desc: 'Real monthly profit, any date range' },
       meta: {
-        title: `HVAC Profit Reports | Monthly Profit for AC Companies | ${B}`,
-        description: `See the real net profit of your AC company for any date range. ${B} deducts parts, payroll, marketing and expenses from revenue automatically. Built for Kuwait and the Gulf.`,
+        title: `HVAC Profit Reports | AC Company Monthly Profit | ${B}`,
+        description: `HVAC profit reports for AC companies in Kuwait and the Gulf. ${B} deducts parts, payroll, marketing and expenses from revenue for any date range.`,
       },
       hero: {
-        eyebrow: 'Profit reports · any date range',
+        eyebrow: 'HVAC profit reporting software for Kuwait',
         title: 'Know exactly what is left at the end of the month',
-        lead: `${B} deducts parts cost, payroll, marketing and other expenses from your revenue automatically, so you see your real net profit for any period, not just your sales.`,
+        lead: `${B} deducts parts cost, payroll, marketing and other expenses from your AC company’s revenue automatically, so you see your real net profit for any period, not just your sales.`,
       },
       answer: {
         title: 'How is net profit calculated for an AC company?',
@@ -414,7 +434,7 @@ export const en = {
         points: ['Revenue − parts − payroll − marketing − other expenses', 'Payroll deducted from the month you select', 'Parts cost taken from each job automatically', 'Any date range: day, week, month, quarter or year'],
       },
       benefits: {
-        title: 'Reports that answer the questions owners actually ask',
+        title: 'HVAC profit reports that answer what owners really ask',
         lead: 'Am I making money? Which jobs, technicians and lead sources are worth it?',
         items: [
           { icon: 'chart-column', title: 'Monthly P&L', text: 'A simple profit and loss for any date range, in KWD, ready to share with a partner or accountant.' },
@@ -426,7 +446,7 @@ export const en = {
         ],
       },
       steps: {
-        title: 'Where the numbers come from',
+        title: 'Where the numbers in your profit report come from',
         items: [
           ['Revenue', 'From paid invoices and AMC instalments.'],
           ['Parts cost', 'From the parts recorded on each job.'],
@@ -447,10 +467,10 @@ export const en = {
   // ================= PRICING =================
   pricing: {
     meta: {
-      title: `HVAC Software Pricing | Plans in USD & KWD | ${B}`,
-      description: `Simple ${B} pricing for AC and HVAC companies in Kuwait and the Gulf. Plans from $${fromUsd} per month (about ${kwd(fromUsd)} KWD). No setup fees, cancel anytime, ${LEGAL.refundDays}-day refund guarantee.`,
+      title: `HVAC Software Pricing Kuwait | USD & KWD Plans | ${B}`,
+      description: `HVAC software pricing for AC companies in Kuwait and the Gulf. Plans from $${fromUsd} per month (about ${kwd(fromUsd)} KWD). No setup fee, cancel anytime, ${LEGAL.refundDays}-day refund.`,
     },
-    hero: { eyebrow: 'Pricing', title: 'Simple pricing that grows with your company', lead: 'One flat price per company. No setup fees, no per-app charges, cancel anytime.' },
+    hero: { eyebrow: 'HVAC software pricing for Kuwait and the Gulf', title: 'Simple pricing that grows with your company', lead: `One flat price per company, from $${fromUsd} a month (about ${kwd(fromUsd)} KWD). No setup fees, no per-app charges, cancel anytime.` },
     billing: 'Billing period',
     monthly: 'Monthly',
     annual: 'Yearly',
@@ -482,7 +502,7 @@ export const en = {
       },
     },
     paddleNote: `Prices in US dollars, KWD shown as a guide. Payments are processed securely by Paddle, our Merchant of Record. ${LEGAL.refundDays}-day money-back guarantee.`,
-    includedTitle: 'Included in every plan',
+    includedTitle: 'Included in every HVAC software plan',
     included: [
       ['languages', 'English & Arabic'],
       ['shield-check', 'Secure cloud hosting'],
@@ -508,20 +528,20 @@ export const en = {
   compare: {
     meta: {
       title: `Odoo Alternative for HVAC Companies | ${B} vs Odoo`,
-      description: `Looking for an Odoo alternative for your AC or HVAC company in Kuwait? Compare ${B} and Odoo on AMC, dispatch, Arabic, setup time, pricing and profit reports.`,
+      description: `Looking for an Odoo alternative for your AC company in Kuwait? Compare ${B} and Odoo on AMC, dispatch, Arabic, setup time, pricing and profit reports.`,
     },
     crumb: 'Odoo alternative',
     hero: {
-      eyebrow: 'Compare',
-      title: `${B} vs Odoo: an Odoo alternative built for HVAC`,
+      eyebrow: 'Odoo alternative for HVAC companies in Kuwait',
+      title: `${B} vs Odoo: which one fits your AC company?`,
       lead: 'Odoo is a large, general-purpose ERP. ' + B + ' is built only for AC and HVAC companies. Here is an honest comparison to help you choose.',
     },
     verdict: {
-      title: 'The short answer',
+      title: `The short answer: ${B} or Odoo?`,
       text: `Choose ${B} if you are an AC or HVAC service company that wants to start fast, work in Arabic and English, and see real monthly profit without an implementation project. Choose Odoo if you need a full ERP across many departments and have the budget and partner to configure it.`,
     },
     table: {
-      title: 'Side-by-side comparison',
+      title: `${B} vs Odoo vs Excel, side by side`,
       lead: 'How the options compare for a typical AC maintenance company in Kuwait.',
       feature: 'What matters',
       excel: 'Excel + WhatsApp',
@@ -548,7 +568,7 @@ export const en = {
       items: ['You need manufacturing, e-commerce and HR in one ERP', 'You have an in-house IT team or trusted Odoo partner', 'You need deep customisation of every process', 'You have budget for licences per user and implementation'],
     },
     switch: {
-      title: 'Switching is easier than you think',
+      title: 'Switching from Odoo is easier than you think',
       lead: 'Most companies move from Odoo, other tools or Excel in a few days.',
       steps: [
         ['Export your data', 'Customers, units, parts and open contracts as Excel or CSV.'],
@@ -571,7 +591,7 @@ export const en = {
       title: `About ${B} | HVAC Software Built for the Gulf`,
       description: `${B} builds simple, accurate business software for AC and HVAC companies in Kuwait and the Gulf, in English and Arabic.`,
     },
-    hero: { eyebrow: 'About us', title: 'We help AC companies run on numbers, not guesswork', lead: `${B} is business software made only for HVAC and air conditioning companies in Kuwait and the wider Gulf.` },
+    hero: { eyebrow: `About ${B}, HVAC software for the Gulf`, title: 'We help AC companies run on numbers, not guesswork', lead: `${B} is HVAC business software made only for air conditioning companies in Kuwait and the wider Gulf.` },
     story: {
       title: 'Why we built ' + B,
       paras: [
@@ -583,7 +603,7 @@ export const en = {
     mission: { title: 'Our mission', text: 'Give every AC company in the Gulf a simple system that shows the real profit at the end of each month, so owners can grow with confidence.' },
     values: {
       eyebrow: 'What we believe',
-      title: 'Principles behind the product',
+      title: 'Principles behind our HVAC software',
       items: [
         { icon: 'zap', title: 'Simple first', text: 'If a technician cannot use it on a hot rooftop, it is too complicated.' },
         { icon: 'circle-dollar-sign', title: 'Accurate numbers', text: 'Every report must match the money in the bank. No guesswork.' },
@@ -592,7 +612,7 @@ export const en = {
       ],
     },
     who: {
-      title: 'Who we work with',
+      title: 'HVAC and AC companies we build for',
       lead: 'From two-technician workshops to contractors with several branches.',
       items: ['AC maintenance companies', 'AC installation contractors', 'AMC service providers', 'Duct cleaning companies', 'Chiller & central AC specialists', 'Facility maintenance companies', 'Refrigeration service companies'],
     },
@@ -607,7 +627,7 @@ export const en = {
   // ================= CONTACT =================
   contact: {
     meta: { title: `Contact ${B} | HVAC Software Kuwait`, description: `Contact ${B} on WhatsApp or email. Ask about HVAC software for your AC company in Kuwait or the Gulf, in English or Arabic.` },
-    hero: { eyebrow: 'Contact', title: 'Talk to a real person', lead: 'Questions about features, pricing or switching from another system? Message us. We reply in English and Arabic.' },
+    hero: { eyebrow: `Contact ${B} about HVAC software`, title: 'Talk to a real person', lead: 'Questions about our HVAC software, pricing or switching from another system? Message us. We reply in English and Arabic.' },
     cards: { whatsapp: 'WhatsApp', email: 'Email', demo: 'Book a demo', demoText: 'Pick a time that suits you' },
     hours: 'We usually reply within a few hours, Sunday to Thursday.',
     form: {
@@ -634,10 +654,10 @@ export const en = {
 
   // ================= BOOK DEMO =================
   bookDemo: {
-    meta: { title: `Book a Demo | HVAC Software Kuwait | ${B}`, description: `Book a free 30-minute online demo of ${B}, the HVAC software for AC companies in Kuwait and the Gulf. See leads, jobs, AMC, invoices and profit reports.` },
-    hero: { eyebrow: 'Free demo', title: 'See ' + B + ' working with your kind of jobs', lead: 'A 30-minute online call. Bring your questions, we bring a live system set up like an AC company.' },
+    meta: { title: `Book a Free HVAC Software Demo | ${B}`, description: `Book a free 30-minute online demo of ${B}, the HVAC software for AC companies in Kuwait and the Gulf. See leads, jobs, AMC, invoices and profit reports.` },
+    hero: { eyebrow: 'Free HVAC software demo in English or Arabic', title: 'See ' + B + ' working with your kind of jobs', lead: 'A 30-minute online call for AC companies in Kuwait and the Gulf. Bring your questions, we bring a live system.' },
     agenda: {
-      title: 'What we will cover',
+      title: 'What we cover in the HVAC software demo',
       items: [
         ['5 min', 'Your business', 'How many technicians, which job types and what slows you down today.'],
         ['15 min', 'Live walkthrough', 'Leads, jobs, dispatch, AMC, invoices and the profit report, in English or Arabic.'],
@@ -657,8 +677,8 @@ export const en = {
 
   // ================= BLOG =================
   blog: {
-    meta: { title: `HVAC Business Blog | Tips for AC Companies in Kuwait | ${B}`, description: `Practical guides for AC and HVAC company owners in Kuwait and the Gulf: AMC contracts, pricing, profit, dispatch and growing a service business.` },
-    hero: { eyebrow: 'Blog', title: 'Guides for running a profitable AC company', lead: 'Practical advice on AMC contracts, pricing, profit and operations for HVAC businesses in Kuwait and the Gulf.' },
+    meta: { title: `HVAC Business Blog for AC Companies in Kuwait | ${B}`, description: `Practical guides for AC and HVAC company owners in Kuwait and the Gulf: AMC contracts, pricing, profit, dispatch and growing a service business.` },
+    hero: { eyebrow: 'HVAC business blog for AC companies in Kuwait', title: 'Guides for running a profitable AC company', lead: 'Practical advice on AMC contracts, pricing, profit and operations for HVAC businesses in Kuwait and the Gulf.' },
     faq: [
       { q: 'How can I grow my AC maintenance business in Kuwait?', a: 'Focus on recurring AMC contracts, respond to enquiries within minutes, track which marketing channels bring profitable jobs, and keep customers informed on WhatsApp. Most importantly, measure profit per job type and per month so you grow the work that actually makes money.' },
       { q: 'What is the busiest season for AC companies in the Gulf?', a: 'Demand peaks from April to September, when temperatures regularly pass 45°C and breakdowns rise sharply. Smart companies sell AMC contracts and do preventive maintenance in the cooler months, so their teams stay busy all year and summer emergencies are easier to handle.' },

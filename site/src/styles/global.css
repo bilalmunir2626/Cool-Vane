@@ -54,6 +54,11 @@ h3 { font-size: 1.125rem; letter-spacing: -0.01em; line-height: 1.35; }
 html[lang='ar'] :is(h1, h2, h3, h4) { letter-spacing: 0; font-weight: 600; line-height: 1.35; }
 html[lang='ar'] h1 { line-height: 1.25; }
 
+h1, h2 { text-wrap: balance; } /* no single word left alone on the last line */
+/* Big hero text. Same look as a big h1, but as a class, because the H1 tag now sits on the keyword line above it. */
+.display { color: var(--ink); margin: 0 0 0.5em; font-size: clamp(2.4rem, 4.2vw + 0.8rem, 4rem); font-weight: 650; letter-spacing: -0.035em; line-height: 1.04; }
+html[lang='ar'] .display { font-weight: 600; letter-spacing: 0; line-height: 1.25; }
+
 :focus-visible { outline: 2px solid var(--primary); outline-offset: 3px; border-radius: 4px; }
 ::selection { background: #cfe3f7; }
 
@@ -69,6 +74,12 @@ html[lang='ar'] h1 { line-height: 1.25; }
 
 /* Section heading: small label + title + intro, left aligned */
 .label { display: block; font-size: 0.875rem; font-weight: 600; color: var(--primary); margin-bottom: 0.9rem; }
+/* SEO: the small keyword line above the big hero text is the page's H1. Do not turn it back into a span. */
+h1.label, .page-hero h1.label { max-width: none; font-size: 1rem; letter-spacing: 0; line-height: 1.45; }
+@media (max-width: 640px) { h1.label, .page-hero h1.label { font-size: 0.9375rem; } }
+h2.label { letter-spacing: 0; line-height: inherit; }
+html[lang='ar'] h1.label { line-height: 1.6; }
+html[lang='ar'] h2.label { line-height: inherit; }
 .section-head { max-width: 720px; margin-bottom: clamp(2.5rem, 4vw, 3.5rem); }
 .section-head h2 { margin-bottom: 0.6rem; }
 .section-head p { font-size: 1.125rem; color: var(--muted); margin: 0; }
@@ -133,11 +144,11 @@ a:hover > .arrow, .btn:hover .arrow { transform: translateX(3px); }
 
 /* ---------- Inner page header ---------- */
 .page-hero { padding: calc(var(--header-h) + clamp(3rem, 6vw, 5rem)) 0 clamp(3rem, 5vw, 4.5rem); border-bottom: 1px solid var(--border); }
-.page-hero h1 { max-width: 20ch; font-size: clamp(2.2rem, 3.4vw + 0.9rem, 3.5rem); }
+.page-hero h1, .page-hero .display { max-width: 20ch; font-size: clamp(2.2rem, 3.4vw + 0.9rem, 3.5rem); }
 .page-hero .lead { margin-bottom: 2rem; }
 .page-hero .lead:last-child { margin-bottom: 0; }
 .page-hero.center { text-align: center; }
-.page-hero.center h1, .page-hero.center .lead { margin-inline: auto; }
+.page-hero.center h1, .page-hero.center .display, .page-hero.center .lead { margin-inline: auto; }
 .page-hero.center .btn-row, .page-hero.center .crumbs { justify-content: center; }
 
 /* ---------- Prose (legal, blog) ---------- */

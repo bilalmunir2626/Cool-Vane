@@ -26,7 +26,7 @@ Count the value of all work done in the month: paid service jobs, installations 
 
 ## 2. Parts cost
 
-Every capacitor, compressor, fan motor and kilo of gas has a cost. The most accurate method is to record the parts used **on each job**, at what they cost you. This gives you job-level profit as well, so you can see which job types actually make money.
+Every capacitor, compressor, fan motor and kilo of gas has a cost. The most accurate method is to record the parts used **on each job** in your [AC maintenance software](/ac-maintenance-software/), at what they cost you. This gives you job-level profit as well, so you can see which job types actually make money.
 
 ## 3. Payroll
 
@@ -34,7 +34,7 @@ Salaries are usually the biggest cost in an AC company. Include basic salary, al
 
 ## 4. Marketing
 
-Google Ads, Instagram promotions, printed flyers and lead-generation fees. Track marketing by channel, and link each lead to its source. Then you can calculate the **cost per won job** for every channel and stop spending on channels that bring enquiries but no profit.
+Google Ads, Instagram promotions, printed flyers and lead-generation fees. Track marketing by channel, and link each lead to its source in your [HVAC CRM](/hvac-crm/). Then you can calculate the **cost per won job** for every channel and stop spending on channels that bring enquiries but no profit.
 
 ## 5. Other expenses
 
@@ -55,6 +55,6 @@ Rent, vehicle fuel and maintenance, tools, phone bills, licences, software and o
 
 ## Make it automatic
 
-Doing this in Excel every month is slow and easy to get wrong. A connected system does it for you: parts come from job records, payroll from the payroll section, and expenses from your expense log. You choose any date range, a week, a month or the whole summer, and the report is ready.
+Doing this in Excel every month is slow and easy to get wrong. Connected [HVAC software](/) does it for you: parts come from job records, payroll from the payroll section, and expenses from your expense log. You choose any date range, a week, a month or the whole summer, and the [profit report](/profit-reports/) is ready.
 
 When you know your real profit every month, decisions get easier: which jobs to focus on, which technicians to reward, which marketing to cut and when you can afford to grow.

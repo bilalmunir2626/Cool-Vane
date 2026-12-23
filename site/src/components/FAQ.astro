@@ -1,16 +1,19 @@
 ---
 import type { QA } from '../i18n/schema';
-import { type Lang, t } from '../i18n/utils';
+import { type Lang, t, basePath } from '../i18n/utils';
 
 interface Props { lang: Lang; items: QA[]; title?: string; intro?: string; surface?: boolean }
 const { lang, items, title, intro, surface = false } = Astro.props;
 const c = t(lang);
+// Each page has its own FAQ heading with its keyword: see "faqTitles" in src/data/en.ts and ar.ts
+const pageTitles: Record<string, string> = c.faqTitles;
+const heading = title ?? pageTitles[basePath(Astro.url.pathname)] ?? c.ui.faqTitle;
 ---
 <section class:list={['section', { 'section--surface': surface }]} id="faq" aria-labelledby="faq-title">
   <div class="container faq">
     <div class="faq-head" data-reveal>
       <span class="label">{c.ui.faqEyebrow}</span>
-      <h2 id="faq-title">{title ?? c.ui.faqTitle}</h2>
+      <h2 id="faq-title">{heading}</h2>
       <p class="muted">{intro ?? c.ui.faqIntro}</p>
     </div>
     <div class="faq-list" data-reveal>

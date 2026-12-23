@@ -1,4 +1,6 @@
 ---
+// SEO: when a page has an "eyebrow" (the small keyword line), that line is the H1 and the big title is a normal paragraph.
+// Pages without an eyebrow (blog posts, legal pages) keep the big title as the H1. Every page has exactly one H1.
 import { type Lang, href, t } from '../i18n/utils';
 interface Crumb { name: string; path: string }
 interface Props { lang: Lang; eyebrow?: string; title: string; lead?: string; crumbs?: Crumb[]; center?: boolean }
@@ -17,8 +19,14 @@ const c = t(lang);
         </ol>
       </nav>
     )}
-    {eyebrow && <span class="label">{eyebrow}</span>}
-    <h1>{title}</h1>
+    {eyebrow ? (
+      <>
+        <h1 class="label">{eyebrow}</h1>
+        <p class="display">{title}</p>
+      </>
+    ) : (
+      <h1>{title}</h1>
+    )}
     {lead && <p class="lead">{lead}</p>}
     <slot />
   </div>
