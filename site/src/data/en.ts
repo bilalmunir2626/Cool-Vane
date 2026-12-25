@@ -448,7 +448,7 @@ export const en = {
       steps: {
         title: 'Where the numbers in your profit report come from',
         items: [
-          ['Revenue', 'From paid invoices and AMC instalments.'],
+          ['Revenue', 'From finished jobs and invoices, paid or not.'],
           ['Parts cost', 'From the parts recorded on each job.'],
           ['Payroll', 'From the staff & payroll section, by month.'],
           ['Expenses', 'From marketing and other expense records.'],
