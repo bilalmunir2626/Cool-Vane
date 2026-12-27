@@ -15,6 +15,8 @@ const links = [
   { label: c.ui.nav.about, path: '/about/' },
   { label: c.ui.nav.contact, path: '/contact/' },
 ];
+// "Sign in" opens the app. Someone who is signed in already goes straight to their dashboard.
+const signIn = { url: 'https://app.coolvane.com/login', label: lang === 'ar' ? 'تسجيل الدخول' : 'Sign in' };
 const isActive = (p: string) => path.startsWith(p);
 const featuresActive = FEATURE_PAGES.some((f) => path.startsWith(`/${f.slug}/`));
 ---
@@ -50,6 +52,7 @@ const featuresActive = FEATURE_PAGES.some((f) => path.startsWith(`/${f.slug}/`))
       </ul>
       <div class="nav-actions">
         <a href={href(other, path)} class="lang" hreflang={other} lang={other} aria-label={c.ui.switchLangLabel}>{c.ui.switchLang}</a>
+        <a href={signIn.url} class="sign-in">{signIn.label}</a>
         <a href={href(lang, '/book-demo/')} class="btn btn--cta">{c.ui.bookDemo}</a>
       </div>
     </nav>
@@ -61,9 +64,11 @@ const featuresActive = FEATURE_PAGES.some((f) => path.startsWith(`/${f.slug}/`))
 </header>
 
 <style>
-  .site-header { position: fixed; inset: 0 0 auto 0; z-index: 50; background: rgba(255, 255, 255, 0.96); border-bottom: 1px solid transparent; transition: border-color 0.2s; }
+  .site-header { position: fixed; inset: 0 0 auto 0; z-index: 50; border-bottom: 1px solid transparent; transition: border-color 0.2s; }
   .site-header.scrolled { border-bottom-color: var(--border); }
-  @supports (backdrop-filter: blur(1px)) { .site-header { background: rgba(255, 255, 255, 0.88); backdrop-filter: saturate(180%) blur(12px); } }
+  /* The blur sits on its own layer: on the header itself it would squeeze the phone menu into the height of the header. */
+  .site-header::before { content: ''; position: absolute; inset: 0; z-index: -1; background: rgba(255, 255, 255, 0.96); }
+  @supports (backdrop-filter: blur(1px)) { .site-header::before { background: rgba(255, 255, 255, 0.88); backdrop-filter: saturate(180%) blur(12px); } }
   .bar { display: flex; align-items: center; justify-content: space-between; gap: 1rem; height: var(--header-h); }
   .brand-link { flex: none; }
   .nav { display: flex; align-items: center; gap: 1.5rem; flex: 1; justify-content: space-between; margin-inline-start: 2.5rem; }
@@ -72,8 +77,8 @@ const featuresActive = FEATURE_PAGES.some((f) => path.startsWith(`/${f.slug}/`))
   .nav-link:hover { color: var(--ink); background: var(--surface-2); }
   .nav-link.active { color: var(--primary); }
   .nav-actions { display: flex; align-items: center; gap: 1rem; }
-  .lang { font-size: 0.95rem; font-weight: 500; color: var(--text); padding: 0.5rem 0.25rem; }
-  .lang:hover { color: var(--primary); }
+  .lang, .sign-in { font-size: 0.95rem; font-weight: 500; color: var(--text); padding: 0.5rem 0.25rem; white-space: nowrap; }
+  .lang:hover, .sign-in:hover { color: var(--primary); }
   .lang[lang='ar'] { font-family: var(--font-ar); }
   .lang[lang='en'] { font-family: var(--font-en); }
 
@@ -102,6 +107,8 @@ const featuresActive = FEATURE_PAGES.some((f) => path.startsWith(`/${f.slug}/`))
     .burger { display: block; }
     .nav { position: fixed; inset: var(--header-h) 0 0 0; margin: 0; background: #fff; flex-direction: column; align-items: stretch; justify-content: flex-start; padding: 1rem 1.5rem 2rem; overflow-y: auto; border-top: 1px solid var(--border); display: none; }
     .nav.open { display: flex; }
+    /* The WhatsApp button would cover the buttons of the open menu. */
+    :global(body:has(.nav.open) .wa-float) { display: none; }
     .nav-list { flex-direction: column; align-items: stretch; gap: 0; }
     .nav-list > li { border-bottom: 1px solid var(--border); }
     .nav-link { width: 100%; justify-content: space-between; padding: 1rem 0; font-size: 1.05rem; border-radius: 0; }
@@ -111,7 +118,7 @@ const featuresActive = FEATURE_PAGES.some((f) => path.startsWith(`/${f.slug}/`))
     .menu-list { grid-template-columns: 1fr; }
     .menu-item { padding: 0.6rem 0; }
     .nav-actions { flex-direction: column; align-items: stretch; gap: 0.75rem; margin-top: 1.5rem; }
-    .lang { text-align: center; border: 1px solid var(--border); border-radius: 8px; padding: 0.7rem; }
+    .lang, .sign-in { text-align: center; border: 1px solid var(--border); border-radius: 8px; padding: 0.7rem; }
   }
 </style>
 
