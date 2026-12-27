@@ -10,7 +10,7 @@ export const BRAND = {
 
 // Your marketing website address, with no slash at the end, e.g. 'https://yourdomain.com'.
 // The sign-up page links to its /terms/ and /privacy/ pages. Leave '' to hide that line.
-export const WEBSITE_URL = 'https://www.app.coolvane.com';
+export const WEBSITE_URL = 'https://www.coolvane.com';
 
 // Picture on the left side of the sign-in and sign-up pages.
 // Put the file in app/public/images/ with exactly this name.
