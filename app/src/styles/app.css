@@ -121,7 +121,7 @@ html.scroll-locked body { padding-inline-end: var(--scrollbar-gap, 0); }
 .input:focus { outline: none; border-color: var(--primary); box-shadow: 0 0 0 3px rgba(11, 79, 156, 0.12); }
 .input:disabled { background: var(--surface); color: var(--muted); }
 select.input {
-  appearance: none; padding-inline-end: 36px;
+  appearance: none; padding-inline-end: 36px; text-overflow: ellipsis;
   background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='12' fill='none' stroke='%2364748b' stroke-width='1.8' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M2.5 4.5 6 8l3.5-3.5'/%3E%3C/svg%3E");
   background-repeat: no-repeat; background-position: right 12px center;
 }
@@ -222,7 +222,16 @@ html[lang='ar'] .auth-form__title { letter-spacing: 0; font-size: 28px; }
 .auth-form__divider::before, .auth-form__divider::after { content: ''; flex: 1; height: 1px; background: var(--border); }
 .auth-form__divider a { font-weight: 600; }
 .auth-form__legal { margin-top: 18px; text-align: center; color: var(--muted); font-size: 13px; }
+.form > .auth-form__legal { margin-top: 0; }
 .auth-form__legal a { text-decoration: underline; text-underline-offset: 2px; }
+/* Under the sign-in form: the price and the policies. The description is for phones: on a computer the picture side has it. */
+.auth-about { margin-top: 28px; text-align: center; color: var(--muted); font-size: 13px; }
+.auth-about__text { display: none; margin-bottom: 8px; line-height: 1.6; }
+.auth-about a { color: var(--muted); }
+.auth-about a:hover { color: var(--primary); text-decoration: underline; text-underline-offset: 2px; }
+.auth-about__links { list-style: none; margin: 0; padding: 0; display: flex; flex-wrap: wrap; justify-content: center; gap: 0 18px; }
+.auth-about__links a { display: block; padding: 5px 0; white-space: nowrap; }
+.auth-about__links--main a { color: var(--text); font-weight: 600; }
 .notice { display: flex; gap: 12px; align-items: flex-start; color: var(--text); }
 .notice svg { flex: none; color: var(--primary); margin-top: 3px; }
 
@@ -362,6 +371,7 @@ html[lang='ar'] .nav__heading { letter-spacing: 0; font-size: 12.5px; text-trans
 .stack { display: grid; gap: 20px; max-width: 760px; }
 
 .dash-grid { display: grid; gap: 20px; grid-template-columns: minmax(0, 1.35fr) minmax(0, 1fr); align-items: start; }
+.dash-grid > :only-child { grid-column: 1 / -1; }
 
 .ledger { margin: 0; }
 .ledger__row {
@@ -377,7 +387,7 @@ html[lang='ar'] .nav__heading { letter-spacing: 0; font-size: 12.5px; text-trans
 .ledger__row--total dd { font-weight: 680; font-size: 17px; }
 .ledger__sign { color: var(--muted); margin-inline-end: 4px; }
 .num { font-variant-numeric: tabular-nums; white-space: nowrap; }
-.num--neg { color: var(--danger); }
+.num--neg, .ledger .num--neg { color: var(--danger); }
 
 .steps { margin: 0; padding: 0; list-style: none; counter-reset: step; display: grid; }
 .steps li {
@@ -393,9 +403,10 @@ html[lang='ar'] .nav__heading { letter-spacing: 0; font-size: 12.5px; text-trans
 
 /* ---------- Tablet & phone ---------- */
 @media (max-width: 960px) {
-  .dash-grid { grid-template-columns: 1fr; }
+  .dash-grid { grid-template-columns: minmax(0, 1fr); }
   .auth { grid-template-columns: 1fr; }
   .auth-art { display: none; }
+  .auth-about__text { display: block; }
 }
 @media (max-width: 1180px) and (min-width: 961px) {
   .auth-art__inner { padding: 36px; }
@@ -424,7 +435,7 @@ html[lang='ar'] .nav__heading { letter-spacing: 0; font-size: 12.5px; text-trans
 
   .tabbar {
     position: fixed; z-index: 30; inset-inline: 0; bottom: 0;
-    display: grid; grid-template-columns: repeat(5, 1fr);
+    display: grid; grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr);
     height: calc(var(--tabbar-h) + env(safe-area-inset-bottom)); padding-bottom: env(safe-area-inset-bottom);
     background: rgba(255, 255, 255, 0.9);
     -webkit-backdrop-filter: saturate(180%) blur(16px); backdrop-filter: saturate(180%) blur(16px);
