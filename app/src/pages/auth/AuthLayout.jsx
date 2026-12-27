@@ -26,7 +26,7 @@ function Waves() {
  * Split screen used by sign in, sign up, password and company setup pages.
  * Picture panel on one side (hidden on phones), form on the other.
  */
-export default function AuthLayout({ title, lead, children, footer, legal }) {
+export default function AuthLayout({ title, lead, children, footer, legal, about }) {
   const { t } = useI18n();
   return (
     <div className="auth">
@@ -71,6 +71,7 @@ export default function AuthLayout({ title, lead, children, footer, legal }) {
               </div>
             )}
             {legal && <p className="auth-form__legal">{legal}</p>}
+            {about}
           </div>
         </div>
       </main>

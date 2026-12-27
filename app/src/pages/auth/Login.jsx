@@ -6,6 +6,7 @@ import { errorKey } from '../../lib/authErrors.js';
 import { useI18n } from '../../i18n/I18nProvider.jsx';
 import { Alert } from '../../components/Ui.jsx';
 import { PasswordField, TextField } from '../../components/Fields.jsx';
+import AboutLinks from './AboutLinks.jsx';
 import AuthLayout from './AuthLayout.jsx';
 
 const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/;
@@ -44,6 +45,7 @@ export default function Login() {
           {t('auth.noAccount')} <Link to="/signup">{t('auth.signUp')}</Link>
         </>
       }
+      about={<AboutLinks />}
     >
       <form className="form" onSubmit={submit} noValidate>
         {error && <Alert>{t(error)}</Alert>}
