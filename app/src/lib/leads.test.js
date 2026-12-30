@@ -166,6 +166,15 @@ describe('numbers at the top of the page', () => {
     expect(s.count).toEqual({ new: 1, contacted: 0, quote_sent: 1, won: 2, lost: 1 });
   });
 
+  it('counts from the day the company month starts', () => {
+    const won = (closed_at) => lead({ stage: 'won', estimated_value: 10, closed_at, created_at: '2026-01-02T08:00:00Z' });
+    // Start 26: February is 26 January to 25 February. 26 January starts at 21:00 UTC on the 25th in Kuwait.
+    const leads = [won('2026-01-25T20:59:00Z'), won('2026-01-25T21:00:00Z'), won('2026-02-20T08:00:00Z')];
+    const opts = { currency: 'KWD', timeZone: 'Asia/Kuwait', now: new Date('2026-02-20T09:00:00Z') };
+    expect(leadStats(leads, { ...opts, monthStart: 26 })).toMatchObject({ wonThisMonth: 2, wonValueThisMonth: 20000 });
+    expect(leadStats(leads, opts)).toMatchObject({ wonThisMonth: 1, wonValueThisMonth: 10000 });
+  });
+
   it('has no win rate until something is won or lost this month', () => {
     expect(leadStats([lead()], { currency: 'KWD', timeZone: 'Asia/Kuwait' }).winRate).toBeNull();
   });

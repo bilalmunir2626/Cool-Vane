@@ -1,11 +1,14 @@
 import { Suspense, useEffect, useState } from 'react';
 import { NavLink, Outlet, useLocation, useNavigate } from 'react-router-dom';
-import { ChevronDown, LayoutGrid, LogOut, Settings } from 'lucide-react';
+import { ChevronDown, LayoutGrid, LogOut, Settings, UsersRound } from 'lucide-react';
 import { useI18n } from '../i18n/I18nProvider.jsx';
 import { useAuth } from '../auth/AuthProvider.jsx';
-import { DASHBOARD, SETTINGS, TAB_BAR, findNavItem, navFor } from './nav.js';
+import { SETTINGS, findNavItem, homeItem, navFor, tabBarFor } from './nav.js';
 import { Logo } from './Logo.jsx';
 import LanguageSwitch from './LanguageSwitch.jsx';
+import AlertBell from './alerts/AlertBell.jsx';
+import AlertPrompt from './alerts/AlertPrompt.jsx';
+import InstallPrompt from './install/InstallPrompt.jsx';
 import { Drawer, Menu, PageSkeleton } from './ui/index.js';
 
 function NavItem({ item, label }) {
@@ -21,12 +24,13 @@ function NavItem({ item, label }) {
 /** The full menu: used in the desktop sidebar and in the phone "More" sheet. */
 function NavList() {
   const { t } = useI18n();
-  const { role } = useAuth();
-  // Each person sees only the sections their role can use.
+  const { access } = useAuth();
+  const home = homeItem(access);
+  // Each person sees only the sections that are open for them.
   return (
     <nav className="nav" aria-label={t('nav.main')}>
-      <NavItem item={DASHBOARD} label={t('nav.dashboard')} />
-      {navFor(role).map((group) => (
+      {home && <NavItem item={home} label={t(`nav.${home.key}`)} />}
+      {navFor(access).map((group) => (
         <div className="nav__group" key={group.key}>
           <p className="nav__heading">{t(`nav.groups.${group.key}`)}</p>
           {group.items.map((item) => (
@@ -58,7 +62,7 @@ function initials(name, email) {
 
 function UserMenu() {
   const { t } = useI18n();
-  const { user, membership, signOut } = useAuth();
+  const { user, membership, isAdmin, signOut } = useAuth();
   const navigate = useNavigate();
   const name = membership?.full_name || user?.user_metadata?.full_name || '';
   return (
@@ -72,6 +76,7 @@ function UserMenu() {
         </>
       }
       items={[
+        ...(isAdmin ? [{ label: t('team.title'), icon: UsersRound, onSelect: () => navigate('/settings/team') }] : []),
         { label: t('nav.settings'), icon: Settings, onSelect: () => navigate('/settings') },
         { divider: true },
         { label: t('common.signOut'), icon: LogOut, onSelect: signOut, tone: 'danger', flip: true },
@@ -91,18 +96,26 @@ function UserMenu() {
 
 export default function AppShell() {
   const { t } = useI18n();
-  const { company } = useAuth();
+  const { company, access, checkAccess } = useAuth();
   const location = useLocation();
   const [moreOpen, setMoreOpen] = useState(false);
 
   // Close the phone menu after moving to another page, and start each page at the top.
+  // Opening a page is also the moment to notice that someone changed what this person may open.
   useEffect(() => {
     setMoreOpen(false);
     window.scrollTo({ top: 0 });
-  }, [location.pathname]);
+    checkAccess();
+  }, [location.pathname, checkAccess]);
 
-  const current = findNavItem(location.pathname);
-  const inTabBar = TAB_BAR.some((i) => i.path === current?.path);
+  const home = homeItem(access);
+  const current = findNavItem(location.pathname, home);
+  // When everything a person can open fits in the tab bar, Settings is the last tab instead of "More".
+  const everything = navFor(access).reduce((n, g) => n + g.items.length, home ? 1 : 0);
+  const tabs = tabBarFor(access);
+  const fits = everything <= tabs.length;
+  const bar = fits ? [...tabs, SETTINGS] : tabs;
+  const inTabBar = bar.some((i) => i.path === current?.path);
 
   return (
     <div className="shell">
@@ -122,6 +135,7 @@ export default function AppShell() {
           <span className="topbar__company">{company?.name}</span>
           <span className="topbar__title">{current ? t(`nav.${current.key}`) : ''}</span>
           <div className="topbar__end">
+            <AlertBell />
             <LanguageSwitch />
             <UserMenu />
           </div>
@@ -138,7 +152,7 @@ export default function AppShell() {
 
       {/* Phones: iPhone-style tab bar at the bottom */}
       <nav className="tabbar" aria-label={t('nav.main')}>
-        {TAB_BAR.map((item) => {
+        {bar.map((item) => {
           const Icon = item.icon;
           return (
             <NavLink key={item.key} to={item.path} end={item.path === '/'} className="tabbar__item">
@@ -147,16 +161,18 @@ export default function AppShell() {
             </NavLink>
           );
         })}
-        <button
-          type="button"
-          className={`tabbar__item${!inTabBar && current ? ' active' : ''}`}
-          onClick={() => setMoreOpen(true)}
-          aria-haspopup="dialog"
-          aria-expanded={moreOpen}
-        >
-          <LayoutGrid size={22} strokeWidth={1.7} aria-hidden="true" />
-          <span>{t('common.more')}</span>
-        </button>
+        {!fits && (
+          <button
+            type="button"
+            className={`tabbar__item${!inTabBar && current ? ' active' : ''}`}
+            onClick={() => setMoreOpen(true)}
+            aria-haspopup="dialog"
+            aria-expanded={moreOpen}
+          >
+            <LayoutGrid size={22} strokeWidth={1.7} aria-hidden="true" />
+            <span>{t('common.more')}</span>
+          </button>
+        )}
       </nav>
 
       <Drawer open={moreOpen} onClose={() => setMoreOpen(false)} title={t('common.more')}>
@@ -168,6 +184,10 @@ export default function AppShell() {
           </div>
         </div>
       </Drawer>
+
+      {/* Phones and tablets: "Add to home screen", and after that "Turn on notifications" */}
+      <InstallPrompt />
+      <AlertPrompt />
     </div>
   );
 }

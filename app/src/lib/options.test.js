@@ -9,10 +9,11 @@ const custom = [
   { id: 'a', kind: 'lead_source', label: 'Facebook', hidden: false, created_at: '2026-12-14T10:00:00Z' },
   { id: 'h', kind: 'lead_source', label: 'Old flyer', hidden: true, created_at: '2026-12-01T10:00:00Z' },
   { id: 's', kind: 'service', label: 'Duct cleaning', hidden: false, created_at: '2026-12-14T10:00:00Z' },
+  { id: 'e', kind: 'expense_category', label: 'Staff housing', hidden: false, created_at: '2026-12-14T10:00:00Z' },
 ];
 const namesOf = (group) => Object.fromEntries(Object.keys(en[group]).map((k) => [k, [en[group][k], ar[group][k]]]));
 
-describe('your own sources and services', () => {
+describe('your own sources, services and expense categories', () => {
   it('tidies and checks a new name', () => {
     expect(tidyLabel('  Facebook   Ads ')).toBe('Facebook Ads');
     expect(checkOptionLabel('   ')).toBe('errors.required');
@@ -47,6 +48,19 @@ describe('your own sources and services', () => {
     expect(isKnownOption('lead_source', 'a', custom)).toBe(true);
     expect(isKnownOption('service', 'a', custom)).toBe(false);
     expect(isKnownOption('service', 's', custom)).toBe(true);
+  });
+
+  it('expense categories work the same way', () => {
+    const values = optionChoices('expense_category', custom).map((o) => o.value);
+    expect(values[0]).toBe('rent');
+    expect(values.slice(-2)).toEqual(['e', 'other']);
+    expect(isKnownOption('expense_category', 'fuel', custom)).toBe(true);
+    expect(isKnownOption('expense_category', 'e', custom)).toBe(true);
+    expect(isKnownOption('expense_category', 's', custom)).toBe(false); // that one is a service
+    const names = namesOf('expenseCategories');
+    expect(findSameLabel('expense_category', 'الإيجار', custom, names)).toEqual({ value: 'rent', hidden: false });
+    expect(findSameLabel('expense_category', 'staff housing', custom, names)).toEqual({ value: 'e', hidden: false });
+    expect(findSameLabel('lead_source', 'Rent', custom, namesOf('sources'))).toBeNull(); // each list has its own names
   });
 
   it('a lead can use your own source and service', () => {

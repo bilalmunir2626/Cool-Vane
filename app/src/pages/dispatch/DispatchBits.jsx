@@ -4,7 +4,7 @@ import { AlertTriangle, Check, UserRound } from 'lucide-react';
 import { useI18n } from '../../i18n/I18nProvider.jsx';
 import { formatTime, formatTimeRange, jobInterval, splitDuration } from '../../lib/dispatch.js';
 import { jobNumber } from '../../lib/jobs.js';
-import { initials } from '../../lib/staff.js';
+import { initials, takesJobs } from '../../lib/staff.js';
 import { formatDateKey } from '../../lib/time.js';
 
 /** "1 h 30 min" in the user's language. */
@@ -61,7 +61,7 @@ export function TechAvatar({ staff, size = 28 }) {
 /** The technician's name, or "Not assigned". */
 export function techName(staff, t) {
   if (!staff) return t('dispatch.unassigned');
-  return staff.active ? staff.name : t('dispatch.inactiveName', { name: staff.name });
+  return takesJobs(staff) ? staff.name : t('dispatch.inactiveName', { name: staff.name });
 }
 
 /** Small icons on a job: Done, or clashing with another job. */

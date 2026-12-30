@@ -2,6 +2,7 @@
 import { ChevronRight, MessageCircle, Pencil, Phone, Plus, Trash2 } from 'lucide-react';
 import { useI18n } from '../../i18n/I18nProvider.jsx';
 import { useAuth } from '../../auth/AuthProvider.jsx';
+import { AddedBy } from '../../components/RecordNotes.jsx';
 import { Button, Drawer } from '../../components/ui/index.js';
 import { formatPhone } from '../../lib/countries.js';
 import { formatMoney } from '../../lib/money.js';
@@ -12,7 +13,8 @@ import { useCompanyOptions } from '../../lib/useCompanyOptions.js';
 import { JobDay, StatusBadge } from '../jobs/JobBits.jsx';
 import { shortDate } from '../leads/LeadBits.jsx';
 
-export default function CustomerDetails({ open, customer, jobs, totals, today, canEdit, canDelete, showMoney, onClose, onEdit, onDelete, onNewJob, onOpenJob }) {
+/** withJobs: Jobs is open for this person, so the history, the totals and "New job" are shown. */
+export default function CustomerDetails({ open, customer, jobs, totals, today, canDelete, withJobs, onClose, onEdit, onDelete, onNewJob, onOpenJob }) {
   const { t, lang } = useI18n();
   const { company, timeZone } = useAuth();
   const options = useCompanyOptions();
@@ -36,11 +38,9 @@ export default function CustomerDetails({ open, customer, jobs, totals, today, c
               {t('common.delete')}
             </Button>
           )}
-          {canEdit && (
-            <Button variant="secondary" icon={Pencil} onClick={() => onEdit(customer)}>
-              {t('common.edit')}
-            </Button>
-          )}
+          <Button variant="secondary" icon={Pencil} onClick={() => onEdit(customer)}>
+            {t('common.edit')}
+          </Button>
         </>
       }
     >
@@ -60,63 +60,63 @@ export default function CustomerDetails({ open, customer, jobs, totals, today, c
           <p className="muted lead-detail__nophone">{t('leads.details.noPhone')}</p>
         )}
 
-        <div className="mini-stats">
-          <div className="mini-stat">
-            <span className="mini-stat__label">{t('customers.totals.jobs')}</span>
-            <span className="mini-stat__value num">{sum.jobs}</span>
-          </div>
-          {showMoney && (
-            <div className="mini-stat">
-              <span className="mini-stat__label">{t('customers.totals.spent')}</span>
-              <span className="mini-stat__value num">
-                <bdi>{formatMoney(sum.spent, currency, lang)}</bdi>
-              </span>
+        {withJobs && (
+          <>
+            <div className="mini-stats">
+              <div className="mini-stat">
+                <span className="mini-stat__label">{t('customers.totals.jobs')}</span>
+                <span className="mini-stat__value num">{sum.jobs}</span>
+              </div>
+              <div className="mini-stat">
+                <span className="mini-stat__label">{t('customers.totals.spent')}</span>
+                <span className="mini-stat__value num">
+                  <bdi>{formatMoney(sum.spent, currency, lang)}</bdi>
+                </span>
+              </div>
+              <div className="mini-stat">
+                <span className="mini-stat__label">{t('customers.totals.lastVisit')}</span>
+                <span className="mini-stat__value">{sum.lastVisit ? shortDate(sum.lastVisit, lang, today) : '—'}</span>
+              </div>
             </div>
-          )}
-          <div className="mini-stat">
-            <span className="mini-stat__label">{t('customers.totals.lastVisit')}</span>
-            <span className="mini-stat__value">{sum.lastVisit ? shortDate(sum.lastVisit, lang, today) : '—'}</span>
-          </div>
-        </div>
 
-        <section className="lead-detail__section">
-          <div className="section-head">
-            <h3 className="lead-detail__label">{t('customers.history')}</h3>
-            {canEdit && (
-              <Button size="sm" variant="cta" icon={Plus} onClick={() => onNewJob(customer)}>
-                {t('customers.newJob')}
-              </Button>
-            )}
-          </div>
-          {history.length === 0 ? (
-            <p className="history-empty">{t('customers.noJobs')}</p>
-          ) : (
-            <ul className="history">
-              {history.map((j) => (
-                <li key={j.id}>
-                  <button type="button" className="history__item" onClick={() => onOpenJob(j)}>
-                    <span className="history__main">
-                      <span className="history__title">
-                        <span className="num">{jobNumber(j.number)}</span>
-                        {j.service && <span> · {options.label('service', j.service)}</span>}
-                      </span>
-                      <span className="history__meta">
-                        <JobDay job={j} today={today} />
-                      </span>
-                    </span>
-                    <span className="history__end">
-                      <StatusBadge status={j.status} />
-                      {showMoney && j.status !== 'cancelled' && (
-                        <bdi className="history__money num">{formatMoney(jobMoney(j, currency).charge, currency, lang)}</bdi>
-                      )}
-                    </span>
-                    <ChevronRight size={16} className="history__chev flip-rtl" aria-hidden="true" />
-                  </button>
-                </li>
-              ))}
-            </ul>
-          )}
-        </section>
+            <section className="lead-detail__section">
+              <div className="section-head">
+                <h3 className="lead-detail__label">{t('customers.history')}</h3>
+                <Button size="sm" variant="cta" icon={Plus} onClick={() => onNewJob(customer)}>
+                  {t('customers.newJob')}
+                </Button>
+              </div>
+              {history.length === 0 ? (
+                <p className="history-empty">{t('customers.noJobs')}</p>
+              ) : (
+                <ul className="history">
+                  {history.map((j) => (
+                    <li key={j.id}>
+                      <button type="button" className="history__item" onClick={() => onOpenJob(j)}>
+                        <span className="history__main">
+                          <span className="history__title">
+                            <span className="num">{jobNumber(j.number)}</span>
+                            {j.service && <span> · {options.label('service', j.service)}</span>}
+                          </span>
+                          <span className="history__meta">
+                            <JobDay job={j} today={today} />
+                          </span>
+                        </span>
+                        <span className="history__end">
+                          <StatusBadge status={j.status} />
+                          {j.status !== 'cancelled' && (
+                            <bdi className="history__money num">{formatMoney(jobMoney(j, currency).charge, currency, lang)}</bdi>
+                          )}
+                        </span>
+                        <ChevronRight size={16} className="history__chev flip-rtl" aria-hidden="true" />
+                      </button>
+                    </li>
+                  ))}
+                </ul>
+              )}
+            </section>
+          </>
+        )}
 
         <section className="lead-detail__section">
           <h3 className="lead-detail__label">{t('leads.details.info')}</h3>
@@ -149,6 +149,7 @@ export default function CustomerDetails({ open, customer, jobs, totals, today, c
             ))}
           {canDelete && sum.jobs > 0 && <p className="field__hint">{t('customers.cannotDelete')}</p>}
         </section>
+        <AddedBy record={customer} />
       </div>
     </Drawer>
   );

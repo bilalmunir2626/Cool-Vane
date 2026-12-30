@@ -1,0 +1,150 @@
+/* ---------- Team, joining, and a technician's own jobs ---------- */
+
+/* Settings > Team */
+.team-back { display: inline-flex; align-items: center; gap: 4px; margin: -4px 0 10px; font-size: 14px; font-weight: 560; color: var(--muted); }
+.team-back:hover { color: var(--ink); }
+.team-page { max-width: none; grid-template-columns: minmax(0, 1fr); }
+.team-page > .alert { margin: 0; }
+.team-page .panel > .search, .team-page .panel > .field { margin-bottom: 14px; }
+.team-page .panel__head + .field__hint { margin: -8px 0 6px; }
+.team-count {
+  display: inline-grid; place-items: center; min-width: 22px; height: 22px; padding: 0 7px; margin-inline-start: 4px; border-radius: 999px;
+  background: var(--surface-2); color: var(--muted); font-size: 12.5px; font-weight: 620; letter-spacing: 0; vertical-align: 1px;
+}
+
+/* Avatar, name and one line under it */
+.team-person { display: inline-flex; align-items: center; gap: 12px; min-width: 0; max-width: 100%; }
+/* A column, not a grid: a table then knows how wide the longest word is */
+.team-person__text { display: flex; flex-direction: column; gap: 2px; min-width: 0; text-align: start; }
+/* A long email breaks where it has to. In a table the longest word counts, or this column gets too narrow. */
+.team-person__text > * { overflow-wrap: anywhere; }
+.table .team-person__text > * { overflow-wrap: break-word; }
+.team-person__name { display: flex; flex-wrap: wrap; align-items: center; gap: 3px 8px; min-width: 0; }
+.team-person__name .cell-strong { min-width: 0; }
+.team-person__meta { font-size: 13px; font-weight: 400; line-height: 1.5; color: var(--muted); }
+
+.team-rows { display: grid; grid-template-columns: minmax(0, 1fr); margin: 0; padding: 0; list-style: none; }
+.team-row { display: flex; align-items: center; justify-content: space-between; gap: 12px 16px; padding: 12px 0; border-bottom: 1px solid var(--border); }
+.team-row:first-child { padding-top: 4px; }
+.team-row:last-child { border-bottom: 0; padding-bottom: 0; }
+.team-row .team-person { flex: 1 1 auto; }
+.team-row__actions { display: inline-flex; align-items: center; gap: 4px; flex: none; }
+.team-row.is-off .cell-strong { color: var(--muted); }
+.team-row.is-off .tech-avatar { filter: grayscale(1); opacity: 0.7; }
+
+/* ---------- What someone may open ---------- */
+.team-access { display: grid; grid-template-columns: minmax(0, 1fr); gap: 12px; }
+.team-access .alert { margin: 0; }
+.team-access__own { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 10px; }
+.team-switches { display: grid; grid-template-columns: minmax(0, 1fr); border: 1px solid var(--border-strong); border-radius: 10px; background: #fff; }
+.team-switch { display: flex; align-items: center; gap: 12px; padding: 10px 14px; border-bottom: 1px solid var(--border); }
+.team-switch:last-child { border-bottom: 0; }
+.team-switch__icon {
+  flex: none; display: grid; place-items: center; width: 34px; height: 34px; border-radius: 9px; background: var(--surface-2); color: #8a97a8;
+  transition: background-color var(--fast), color var(--fast);
+}
+.team-switch__icon.is-on { background: var(--primary-50); color: var(--primary); }
+.team-switch__text { flex: 1; display: grid; gap: 1px; min-width: 0; }
+.team-switch__text .field__label { cursor: pointer; }
+.field--error .team-switches { border-color: var(--danger); }
+.team-same { display: grid; gap: 8px; padding: 11px 14px; border-radius: 10px; background: var(--primary-50); font-size: 13.5px; color: var(--primary-700); overflow-wrap: anywhere; }
+
+/* One person: new password link, turn off access */
+.team-act { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 10px 14px; padding: 12px 14px; border: 1px solid var(--border); border-radius: 10px; }
+.team-act + .team-act { margin-top: 10px; }
+.team-act__text { flex: 1 1 190px; display: grid; gap: 2px; min-width: 0; }
+.team-act .btn { flex: none; }
+.team-off { display: grid; grid-template-columns: minmax(0, 1fr); gap: 12px; }
+.team-off .alert { margin: 0; }
+
+/* ---------- The private link, ready to send ---------- */
+.link-ready { display: grid; grid-template-columns: minmax(0, 1fr); gap: 18px; }
+.link-ready .alert { margin: 0; }
+.link-ready__lead { color: var(--text); }
+.link-ready__sent { display: flex; align-items: flex-start; gap: 12px; padding: 13px 14px; border: 1px solid #bbf7d0; border-radius: 12px; background: var(--success-50); }
+.link-ready__sent > div { min-width: 0; }
+.link-ready__icon { flex: none; display: grid; place-items: center; width: 30px; height: 30px; border-radius: 50%; background: var(--success); color: #fff; }
+.link-ready__title { font-weight: 620; color: var(--ink); overflow-wrap: anywhere; }
+.link-ready__ways { display: flex; flex-wrap: wrap; gap: 10px; }
+.link-ready__ways > .btn { flex: 1 1 180px; height: 46px; }
+.link-ready__copy { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 8px; }
+.link-ready__copy .input { font-size: 14px; color: var(--muted); background: var(--surface); text-overflow: ellipsis; }
+.link-ready__notes { display: flex; align-items: flex-start; gap: 10px; padding: 12px 14px; border-radius: 10px; background: var(--surface); font-size: 13.5px; line-height: 1.55; }
+.link-ready__notes svg { flex: none; margin-top: 2px; color: #a15c07; }
+.link-ready__notes > div { display: grid; gap: 4px; min-width: 0; overflow-wrap: anywhere; }
+
+/* ---------- The page behind the link ---------- */
+.join-facts { display: grid; gap: 1px; margin: 0; border: 1px solid var(--border); border-radius: 10px; background: var(--border); overflow: hidden; }
+.join-facts > div { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 0 14px; padding: 10px 14px; background: var(--surface); }
+.join-facts dt { color: var(--muted); font-size: 14px; }
+.join-facts dd { margin: 0; margin-inline-start: auto; max-width: 100%; font-weight: 600; color: var(--ink); overflow-wrap: anywhere; text-align: end; }
+.auth-form__title, .auth-form__lead { overflow-wrap: break-word; }
+/* Filled in by the one who sent the invitation: it can be read, not changed */
+.auth-form .input:read-only { background: var(--surface); color: var(--text); }
+.access-who { color: var(--muted); font-size: 14.5px; overflow-wrap: anywhere; }
+.access-who bdi { font-weight: 600; color: var(--ink); }
+
+/* Settings > Your account */
+.account-password { margin-top: 16px; }
+form.account-password { max-width: 420px; padding-top: 18px; border-top: 1px solid var(--border); }
+
+/* ---------- My jobs (a technician's first page) ---------- */
+.my-jobs { display: grid; grid-template-columns: minmax(0, 1fr); gap: 26px; max-width: 640px; }
+.my-jobs__group { display: grid; grid-template-columns: minmax(0, 1fr); gap: 10px; }
+.my-jobs__title { font-size: 16px; }
+.my-jobs__none { padding: 16px; border: 1px dashed var(--border-strong); border-radius: 14px; background: #fff; color: var(--muted); }
+.my-job { --tech: var(--accent); padding: 14px; gap: 14px; }
+.my-job.status--in_progress { --tech: #f59e0b; }
+.my-job.status--completed { --tech: #22c55e; opacity: 1; background: #fbfcfe; }
+.my-job.status--cancelled { --tech: #cbd5e1; opacity: 0.8; }
+.my-job.status--cancelled .my-job__name { text-decoration: line-through; text-decoration-color: #94a3b8; }
+.my-job .ag-job__when { width: 78px; }
+.my-job__day { font-size: 14px; font-weight: 620; color: var(--ink); white-space: normal; }
+.my-job__day + .ag-job__start { font-size: 13.5px; font-weight: 560; color: var(--text); }
+.my-job .ag-job__top { flex-wrap: wrap; }
+/* The whole name and address: a technician has to find the door */
+.my-job__name { font-size: 16px; font-weight: 640; line-height: 1.35; color: var(--ink); overflow-wrap: break-word; }
+.my-job__service { font-size: 14px; color: var(--text); overflow-wrap: break-word; }
+.my-job__place { display: flex; align-items: flex-start; gap: 5px; font-size: 13.5px; color: var(--muted); }
+.my-job__place svg { flex: none; margin-top: 3px; }
+.my-job__place > span { min-width: 0; overflow-wrap: anywhere; }
+li.my-job { cursor: default; }
+.my-job__big { font-size: 16px; font-weight: 560; color: var(--ink); overflow-wrap: anywhere; }
+.my-job__big .muted { font-weight: 400; }
+.my-job__text { white-space: pre-line; overflow-wrap: anywhere; }
+.my-job__map { margin-top: 10px; }
+.my-job__parts { display: grid; margin: 0; padding: 0; list-style: none; border: 1px solid var(--border); border-radius: 10px; }
+.my-job__parts li { display: flex; align-items: baseline; justify-content: space-between; gap: 14px; padding: 10px 14px; border-bottom: 1px solid var(--border); }
+.my-job__parts li:last-child { border-bottom: 0; }
+.my-job__parts li > span { min-width: 0; overflow-wrap: anywhere; }
+.my-job__parts bdi { flex: none; font-weight: 600; color: var(--ink); }
+
+/* ---------- "Added by" and "someone changed this" ---------- */
+.added-by { margin: 0; font-size: 13px; color: var(--muted); overflow-wrap: anywhere; }
+.changed-alert .alert { display: grid; gap: 2px; }
+
+/* ---------- Tablets and phones ---------- */
+@media (max-width: 860px) {
+  /* The table reaches the edges of its panel, which has less room inside here */
+  .team-page .table-wrap { margin: 0 -18px -18px; }
+}
+@media (max-width: 640px) {
+  /* Parts, for someone who doesn't see the profit of the month: three cards, and the amount gets a row of its own */
+  .stats--money { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .stats--money > :first-child { grid-column: 1 / -1; }
+  /* Room for the round + button under the last list, not inside it */
+  .team-page { padding-bottom: 64px; }
+  .team-page .leads-list { padding-bottom: 0; }
+  .team-page .card-list__meta dt { flex: none; }
+  .team-row { flex-wrap: wrap; }
+  .team-row .team-person { flex-basis: 100%; }
+  .team-row__actions { width: 100%; padding-inline-start: 48px; }
+  .team-row__actions .icon-btn { width: 40px; height: 40px; }
+  .team-row__actions .btn { height: 38px; }
+}
+@media (max-width: 380px) {
+  .link-ready__copy { grid-template-columns: minmax(0, 1fr); }
+  .team-switch { padding-inline: 12px; gap: 10px; }
+  .my-job { gap: 10px; padding: 12px; }
+  .my-job .ag-job__when { width: 70px; }
+}

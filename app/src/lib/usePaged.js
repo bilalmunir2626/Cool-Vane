@@ -50,6 +50,7 @@ export function usePaged(rows, { list, resetKey = '', revealId = null, rowKey = 
   // A row that was just added: open the page that holds it, so the person sees it glow.
   const revealed = useRef(null);
   useEffect(() => {
+    if (!revealId) revealed.current = null; // the same row can be shown again after its next change
     if (!revealId || revealed.current === revealId) return;
     const index = rows.findIndex((r) => r[rowKey] === revealId);
     if (index < 0) return;

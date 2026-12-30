@@ -5,6 +5,7 @@ import { useNavigate } from 'react-router-dom';
 import { ChevronRight, MessageCircle, Pencil, Phone, RotateCcw, Trash2, Wrench } from 'lucide-react';
 import { useI18n } from '../../i18n/I18nProvider.jsx';
 import { useAuth } from '../../auth/AuthProvider.jsx';
+import { AddedBy } from '../../components/RecordNotes.jsx';
 import { Button, Drawer } from '../../components/ui/index.js';
 import { formatPhone } from '../../lib/countries.js';
 import { formatMoney } from '../../lib/money.js';
@@ -19,7 +20,8 @@ import '../../styles/jobs.css';
 
 export default function LeadDetails({ open, lead, today, canDelete, onClose, onStage, onFollowUp, onEdit, onDelete }) {
   const { t, lang } = useI18n();
-  const { company, timeZone } = useAuth();
+  const { company, can, timeZone } = useAuth();
+  const withJobs = can('jobs');
   const options = useCompanyOptions();
   const navigate = useNavigate();
   // Jobs already made from this lead (null = still checking).
@@ -27,7 +29,7 @@ export default function LeadDetails({ open, lead, today, canDelete, onClose, onS
   const leadId = lead?.id;
   const stage = lead?.stage;
   useEffect(() => {
-    if (!open || !leadId || stage === 'lost') return undefined;
+    if (!open || !leadId || !withJobs || stage === 'lost') return undefined;
     let alive = true;
     fetchJobsForLead(leadId)
       .then((rows) => alive && setJobs({ leadId, rows }))
@@ -35,7 +37,7 @@ export default function LeadDetails({ open, lead, today, canDelete, onClose, onS
     return () => {
       alive = false;
     };
-  }, [open, leadId, stage]);
+  }, [open, leadId, withJobs, stage]);
 
   if (!lead) return null;
   const leadJobs = jobs.leadId === lead.id ? jobs.rows : null;
@@ -118,7 +120,7 @@ export default function LeadDetails({ open, lead, today, canDelete, onClose, onS
           )}
         </section>
 
-        {lead.stage !== 'lost' && (
+        {withJobs && lead.stage !== 'lost' && (
           <section className="lead-detail__section">
             <h3 className="lead-detail__label">{t('leads.details.job')}</h3>
             {leadJobs === null ? null : leadJobs.length > 0 ? (
@@ -184,6 +186,7 @@ export default function LeadDetails({ open, lead, today, canDelete, onClose, onS
             </div>
           )}
         </section>
+        <AddedBy record={lead} />
       </div>
     </Drawer>
   );

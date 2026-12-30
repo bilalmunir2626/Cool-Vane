@@ -1,9 +1,10 @@
-// Settings > Lead sources and services: the company's own choices (rename, hide, show, add).
+// Settings > Your own choices: lead sources, services and expense categories (rename, hide, show, add).
 import { useState } from 'react';
 import { Check, Eye, EyeOff, Pencil, Plus, X } from 'lucide-react';
 import { useI18n } from '../i18n/I18nProvider.jsx';
 import { useAuth } from '../auth/AuthProvider.jsx';
 import { Alert } from '../components/Ui.jsx';
+import { ADD_TEXT, PLACEHOLDER } from '../components/OptionChips.jsx';
 import { Badge, Button, Skeleton, useToast } from '../components/ui/index.js';
 import { useCompanyOptions } from '../lib/useCompanyOptions.js';
 import { MAX_OPTION_LABEL, OPTION_KINDS, checkOptionLabel, findSameLabel, tidyLabel } from '../lib/options.js';
@@ -12,6 +13,8 @@ import { errorKey } from '../lib/authErrors.js';
 function labelError(t, err) {
   if (typeof err === 'string') return t(err === 'errors.tooLong' ? 'options.tooLong' : err, { max: MAX_OPTION_LABEL });
   if (err?.code === '23505') return t('errors.duplicateName');
+  // The database does not know expense categories before 13_expenses.sql has been run.
+  if (err?.code === '23514') return t('expenses.missingText');
   return t(errorKey(err));
 }
 
@@ -154,15 +157,14 @@ function AddRow({ kind }) {
     }
   }
 
-  const placeholder = t(kind === 'service' ? 'options.servicePlaceholder' : 'options.sourcePlaceholder');
   return (
     <form className="opt-add" onSubmit={submit} noValidate>
       <input
         className="input"
         value={text}
         maxLength={MAX_OPTION_LABEL + 10}
-        placeholder={placeholder}
-        aria-label={t(kind === 'service' ? 'options.addService' : 'options.addSource')}
+        placeholder={t(PLACEHOLDER[kind])}
+        aria-label={t(ADD_TEXT[kind])}
         aria-invalid={error ? 'true' : undefined}
         onChange={(e) => {
           setText(e.target.value);
@@ -229,6 +231,7 @@ export default function OptionsSettings() {
         <div className="opt-sections">
           <KindSection kind="lead_source" title={t('settings.options.sources')} canAdd={canAdd} canManage={canManage} />
           <KindSection kind="service" title={t('settings.options.services')} canAdd={canAdd} canManage={canManage} />
+          <KindSection kind="expense_category" title={t('settings.options.categories')} canAdd={canAdd} canManage={canManage} />
         </div>
       )}
     </section>

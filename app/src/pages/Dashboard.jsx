@@ -1,72 +1,139 @@
-import { useCallback, useEffect, useState } from 'react';
-import { Link } from 'react-router-dom';
+// The first page: the company's numbers. Each person sees the panels of the sections that are open for them:
+// the month's profit with Reports, money still to collect with Invoices, today's work with Jobs.
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { Link, useSearchParams } from 'react-router-dom';
 import { RotateCw } from 'lucide-react';
 import { useI18n } from '../i18n/I18nProvider.jsx';
 import { useAuth } from '../auth/AuthProvider.jsx';
 import { PageHeader } from '../components/Ui.jsx';
 import { Button, Skeleton } from '../components/ui/index.js';
-import { formatMoney, monthlyProfit } from '../lib/money.js';
-import { formatMonth, todayKey } from '../lib/time.js';
-import { jobStats, monthDays } from '../lib/jobs.js';
+import { formatMoney } from '../lib/money.js';
+import { addMonths, companyMonth, monthFrom, monthText } from '../lib/months.js';
+import { firstMonthWithMoney, monthProfit } from '../lib/profit.js';
+import { FIRST_DAY } from '../lib/expenses.js';
+import { useExpenses } from '../lib/useExpenses.js';
+import { usePayroll } from '../lib/usePayroll.js';
+import { jobStats } from '../lib/jobs.js';
 import { fetchActiveJobs, fetchCompletedJobs } from '../lib/jobsApi.js';
-import { invoiceStats, jobsToInvoice, manualRevenue } from '../lib/invoices.js';
+import { invoiceStats, jobsToInvoice } from '../lib/invoices.js';
 import { fetchDoneJobs, fetchInvoiceSummaries } from '../lib/invoicesApi.js';
-import '../styles/jobs.css';
+import { partStats, partsMoney } from '../lib/parts.js';
+import { fetchStockOuts } from '../lib/partsApi.js';
+import { useParts } from '../lib/useParts.js';
+import { useToday } from '../lib/useToday.js';
+import ProfitPanel from './dashboard/ProfitPanel.jsx';
+
+const REFRESH_AFTER = 60_000;
 
 export default function Dashboard() {
   const { t, lang } = useI18n();
-  const { company, membership, user, role, timeZone } = useAuth();
+  const { company, membership, user, can, isAdmin, timeZone, monthStart } = useAuth();
   const currency = company?.currency || 'KWD';
   const name = (membership?.full_name || user?.user_metadata?.full_name || '').split(' ')[0];
-  // Money for the whole company is for the owner and admins only.
-  const showMoney = role === 'owner' || role === 'admin';
-  // Invoices are for the office team too (not technicians).
-  const showInvoices = showMoney || role === 'office';
+  const showProfit = can('reports'); // the profit of the whole company: private
+  const showInvoices = can('invoices');
+  const showJobs = can('jobs');
 
   // "This month" is the company's month, not the month on this user's computer.
-  const { first, last } = monthDays(timeZone);
-  const monthName = formatMonth(first.slice(0, 7), lang);
+  useToday(timeZone); // left open overnight: the page moves on to the new day
+  const { month: thisMonth, first, last, today } = companyMonth(timeZone, monthStart);
 
-  const [stats, setStats] = useState(null); // null = loading
-  const [bills, setBills] = useState(null); // invoice numbers, null = loading
+  // The profit can also be of an earlier month. It is in the address, so a saved expense can link to its month.
+  const [params, setParams] = useSearchParams();
+  const profitMonth = monthFrom(params.get('month'), thisMonth);
+  const setProfitMonth = (month) => setParams(month === thisMonth ? {} : { month }, { replace: true });
+
+  // Salaries come off by themselves on their pay day, expenses on their date. Both keep their own copy
+  // and their own error. They are only read for people who see the profit.
+  const payroll = usePayroll({ enabled: showProfit });
+  const expenses = useExpenses(profitMonth, profitMonth, { enabled: showProfit });
+  // One month further back is read ahead, so the arrow shows it at once.
+  useExpenses(addMonths(profitMonth, -1), addMonths(profitMonth, -1), { enabled: showProfit });
+
+  // Jobs, invoices and stock taken out, of all months: another month is then only another sum. null = loading.
+  const [data, setData] = useState(null);
+  // The parts list (for the low stock line). Shared with the job form, so it loads once.
+  const catalog = useParts({ enabled: showProfit });
+  const lowParts = catalog.ready ? partStats(catalog.items, currency) : null;
   const [failed, setFailed] = useState(false);
-  const load = useCallback(async () => {
-    setFailed(false);
-    setStats(null);
-    setBills(null);
-    try {
-      const [done, active, invoices, doneJobs] = await Promise.all([
-        fetchCompletedJobs(company.id, first, last),
-        fetchActiveJobs(company.id),
-        showInvoices ? fetchInvoiceSummaries(company.id) : null,
-        showInvoices ? fetchDoneJobs(company.id) : null,
-      ]);
-      // Invoices made without a job are sales too (jobs' own invoices are already in the job revenue).
-      const extra = invoices ? manualRevenue(invoices, { currency, first, last }) : 0;
-      const js = jobStats([...done, ...active], { currency, timeZone });
-      setStats({ ...js, revenue: js.revenue + extra });
-      if (showInvoices) setBills({ ...invoiceStats(invoices, { currency, today: todayKey(timeZone), first, last }), toInvoice: jobsToInvoice(doneJobs).length });
-    } catch {
-      setFailed(true);
+  const loadedAt = useRef(0);
+  const latest = useRef(0);
+  // quiet: the numbers on screen stay until the new ones are here.
+  const load = useCallback(async ({ quiet = false } = {}) => {
+    loadedAt.current = Date.now();
+    latest.current += 1;
+    const run = latest.current;
+    if (!quiet) {
+      setFailed(false);
+      setData(null);
     }
-  }, [company.id, first, last, currency, timeZone, showInvoices]);
+    const sales = showProfit || showInvoices;
+    try {
+      const [active, done, invoices, outs] = await Promise.all([
+        showJobs ? fetchActiveJobs(company.id) : [],
+        sales ? fetchDoneJobs(company.id) : fetchCompletedJobs(company.id, first, last),
+        sales ? fetchInvoiceSummaries(company.id) : null,
+        showProfit ? fetchStockOuts(company.id, FIRST_DAY, last) : null,
+      ]);
+      if (run !== latest.current) return; // a newer load (of a new month, for example) is on its way
+      setData({ active, done, invoices, outs });
+      setFailed(false);
+    } catch {
+      if (run === latest.current) setFailed(true);
+    }
+  }, [company.id, first, last, showInvoices, showJobs, showProfit]);
 
+  const reloadPayroll = payroll.reload;
+  const reloadExpenses = expenses.reload;
   useEffect(() => {
     load();
-  }, [load]);
+    reloadPayroll(); // expenses that were read a while ago are read again by useExpenses itself
+  }, [load, reloadPayroll]);
+  const refresh = useCallback(
+    (options) => {
+      load(options);
+      reloadPayroll();
+      reloadExpenses();
+    },
+    [load, reloadPayroll, reloadExpenses],
+  );
+  // Back on this tab after a while: fetch the latest numbers.
+  useEffect(() => {
+    const onVisible = () => {
+      if (document.visibilityState === 'visible' && Date.now() - loadedAt.current >= REFRESH_AFTER) refresh({ quiet: true });
+    };
+    document.addEventListener('visibilitychange', onVisible);
+    return () => document.removeEventListener('visibilitychange', onVisible);
+  }, [refresh]);
 
-  // Revenue and parts come from jobs marked Done this month. Payroll and expenses arrive with their sections.
-  const month = { revenue: stats?.revenue ?? 0, parts: stats?.parts ?? 0, payroll: 0, marketing: 0, otherExpenses: 0 };
-  const profit = monthlyProfit(month);
+  // ---------- This month (today is there so the numbers move on at midnight) ----------
+  const stats = useMemo(() => data && jobStats([...data.done, ...data.active], { currency, timeZone, monthStart }), [data, currency, timeZone, monthStart, today]);
+  const bills = useMemo(
+    () => data?.invoices && { ...invoiceStats(data.invoices, { currency, today, first, last }), toInvoice: jobsToInvoice(data.done).length },
+    [data, currency, today, first, last],
+  );
+  const partsMonth = useMemo(
+    () => data?.outs && partsMoney({ jobs: data.done, invoices: data.invoices, outs: data.outs }, { currency, first, last }),
+    [data, currency, first, last],
+  );
 
-  const rows = [
-    ['revenue', month.revenue, false],
-    ['parts', month.parts, true],
-    ['payroll', month.payroll, true],
-    ['marketing', month.marketing, true],
-    ['otherExpenses', month.otherExpenses, true],
-  ];
-  const value = (v) => (stats ? <bdi>{formatMoney(v, currency, lang)}</bdi> : <Skeleton width={90} height={14} />);
+  // ---------- The profit of the month that was chosen ----------
+  const profit = useMemo(
+    () =>
+      monthProfit(
+        { jobs: data?.done, invoices: data?.invoices || [], outs: data?.outs || [], people: payroll.people, expenses: expenses.items },
+        profitMonth,
+        { currency, startDay: monthStart, today },
+      ),
+    [data, payroll.people, expenses.items, profitMonth, currency, monthStart, today],
+  );
+  const firstMonth = useMemo(
+    () => data?.invoices && firstMonthWithMoney({ jobs: data.done, invoices: data.invoices, outs: data.outs || [], people: payroll.people, firstExpense: expenses.dates.first }, monthStart),
+    [data, payroll.people, expenses.dates.first, monthStart],
+  );
+  const broken = failed || (showProfit && Boolean(payroll.error || expenses.error));
+
+  const partsValue = (v) => (partsMonth ? <bdi>{formatMoney(v, currency, lang)}</bdi> : <Skeleton width={90} height={14} />);
 
   const jobTiles = [
     ['today', stats?.today, stats?.late ? 'red' : stats?.today ? 'amber' : null, stats?.late ? t('dashboard.jobs.late', { count: stats.late }) : null],
@@ -78,38 +145,73 @@ export default function Dashboard() {
     <>
       <PageHeader title={name ? t('dashboard.welcome', { name }) : t('dashboard.welcomeNoName')} subtitle={company?.name} />
 
-      {failed && (
+      {broken && (
         <div className="dash-alert fade-in" role="alert">
           <span>{t('dashboard.loadFailed')}</span>
-          <Button size="sm" variant="secondary" icon={RotateCw} onClick={load}>
+          <Button size="sm" variant="secondary" icon={RotateCw} onClick={() => refresh()}>
             {t('common.tryAgain')}
           </Button>
         </div>
       )}
 
       <div className="dash-grid">
-        {showMoney && (
+        {showProfit && (
+          <ProfitPanel
+            numbers={profit}
+            ready={{ sales: Boolean(data), payroll: payroll.ready, expenses: expenses.ready }}
+            month={profitMonth}
+            from={firstMonth && firstMonth < thisMonth ? firstMonth : thisMonth}
+            current={thisMonth}
+            onMonth={setProfitMonth}
+          />
+        )}
+
+        {showProfit && (
           <section className="panel">
             <div className="panel__head">
-              <h2 className="panel__title">{t('dashboard.thisMonth')}</h2>
-              <span className="panel__meta">{monthName}</span>
+              <h2 className="panel__title">{t('dashboard.partsMoney.title')}</h2>
+              {can('parts') && (
+                <Link className="panel__link" to="/parts">
+                  {t('dashboard.partsMoney.open')}
+                </Link>
+              )}
             </div>
-            <dl className="ledger">
-              {rows.map(([key, v, minus]) => (
-                <div className="ledger__row" key={key}>
-                  <dt>{t(`dashboard.${key}`)}</dt>
+            <p className="parts-money__lead">{t('dashboard.partsMoney.lead', { month: monthText(thisMonth, monthStart, lang) })}</p>
+            <dl className="ledger pay-ledger">
+              <div className="ledger__row">
+                <dt>{t('dashboard.partsMoney.sold')}</dt>
+                <dd className="num">{partsValue(partsMonth?.sold)}</dd>
+              </div>
+              <div className="ledger__row">
+                <dt>{t('dashboard.partsMoney.soldCost')}</dt>
+                <dd className="num">
+                  {partsMonth && <span className="ledger__sign">−</span>}
+                  {partsValue(partsMonth?.soldCost)}
+                </dd>
+              </div>
+              {partsMonth?.outCost > 0 && (
+                <div className="ledger__row">
+                  <dt>{t('dashboard.partsMoney.outCost')}</dt>
                   <dd className="num">
-                    {minus && stats && <span className="ledger__sign">−</span>}
-                    {value(v)}
+                    <span className="ledger__sign">−</span>
+                    {partsValue(partsMonth.outCost)}
                   </dd>
                 </div>
-              ))}
+              )}
               <div className="ledger__row ledger__row--total">
-                <dt>{t('dashboard.profit')}</dt>
-                <dd className={`num${stats && profit < 0 ? ' num--neg' : ''}`}>{value(profit)}</dd>
+                <dt>{t('dashboard.partsMoney.profit')}</dt>
+                <dd className={`num${partsMonth && partsMonth.profit < 0 ? ' num--neg' : ''}`}>{partsValue(partsMonth?.profit)}</dd>
               </div>
             </dl>
-            <p className="panel__note">{t('dashboard.emptyNote')}</p>
+            {partsMonth && partsMonth.sold === 0 && partsMonth.outCost === 0 && <p className="panel__note">{t('dashboard.partsMoney.none')}</p>}
+            {partsMonth && partsMonth.inService > 0 && (
+              <p className="panel__note">{t('dashboard.partsMoney.inService', { value: formatMoney(partsMonth.inService, currency, lang) })}</p>
+            )}
+            {can('parts') && lowParts && lowParts.low + lowParts.out > 0 && (
+              <p className="panel__note">
+                <Link to="/parts">{t('dashboard.partsMoney.lowStock', { count: lowParts.low + lowParts.out })}</Link>
+              </p>
+            )}
           </section>
         )}
 
@@ -121,7 +223,7 @@ export default function Dashboard() {
                 {t('dashboard.invoices.open')}
               </Link>
             </div>
-            <div className="dash-tiles">
+            <div className="dash-tiles dash-tiles--money">
               {[
                 ['toCollect', bills && <bdi>{formatMoney(bills.unpaid, currency, lang)}</bdi>, null, bills?.unpaidCount ? t('invoices.stats.toCollectNote', { count: bills.unpaidCount }) : null],
                 ['overdue', bills && <bdi>{formatMoney(bills.overdue, currency, lang)}</bdi>, bills?.overdue ? 'red' : null, bills?.overdueCount ? t('invoices.stats.overdueNote', { count: bills.overdueCount }) : null],
@@ -135,40 +237,46 @@ export default function Dashboard() {
               ))}
             </div>
             {bills && (
-              <p className="panel__note">{t('dashboard.invoices.collected', { value: formatMoney(bills.collected, currency, lang), month: monthName })}</p>
+              <p className="panel__note">{t('dashboard.invoices.collected', { value: formatMoney(bills.collected, currency, lang), month: monthText(thisMonth, monthStart, lang) })}</p>
             )}
           </section>
         )}
 
-        <section className="panel">
-          <div className="panel__head">
-            <h2 className="panel__title">{t('dashboard.jobs.title')}</h2>
-            <Link className="panel__link" to="/jobs">
-              {t('dashboard.jobs.open')}
-            </Link>
-          </div>
-          <div className="dash-tiles">
-            {jobTiles.map(([key, n, tone, note]) => (
-              <Link key={key} to="/jobs" className={`dash-tile${tone ? ` dash-tile--${tone}` : ''}`}>
-                <span className="dash-tile__label">{t(`dashboard.jobs.${key}`)}</span>
-                <span className="dash-tile__value num">{stats ? n : <Skeleton width={36} height={24} radius={6} />}</span>
-                {note && <span className="dash-tile__note">{note}</span>}
+        {showJobs && (
+          <section className="panel">
+            <div className="panel__head">
+              <h2 className="panel__title">{t('dashboard.jobs.title')}</h2>
+              <Link className="panel__link" to="/jobs">
+                {t('dashboard.jobs.open')}
               </Link>
-            ))}
-          </div>
-          <h3 className="dash-sub">{t('dashboard.nextTitle')}</h3>
-          <ol className="steps dash-steps">
-            <li>
-              <Link to="/leads">{t('dashboard.next1')}</Link>
-            </li>
-            <li>
-              <Link to="/jobs">{t('dashboard.next2')}</Link>
-            </li>
-            <li>
-              <Link to="/jobs">{t('dashboard.next3')}</Link>
-            </li>
-          </ol>
-        </section>
+            </div>
+            <div className="dash-tiles">
+              {jobTiles.map(([key, n, tone, note]) => (
+                <Link key={key} to="/jobs" className={`dash-tile${tone ? ` dash-tile--${tone}` : ''}`}>
+                  <span className="dash-tile__label">{t(`dashboard.jobs.${key}`)}</span>
+                  <span className="dash-tile__value num">{stats ? n : <Skeleton width={36} height={24} radius={6} />}</span>
+                  {note && <span className="dash-tile__note">{note}</span>}
+                </Link>
+              ))}
+            </div>
+            {isAdmin && (
+              <>
+                <h3 className="dash-sub">{t('dashboard.nextTitle')}</h3>
+                <ol className="steps dash-steps">
+                  <li>
+                    <Link to="/leads">{t('dashboard.next1')}</Link>
+                  </li>
+                  <li>
+                    <Link to="/jobs">{t('dashboard.next2')}</Link>
+                  </li>
+                  <li>
+                    <Link to="/jobs">{t('dashboard.next3')}</Link>
+                  </li>
+                </ol>
+              </>
+            )}
+          </section>
+        )}
       </div>
     </>
   );

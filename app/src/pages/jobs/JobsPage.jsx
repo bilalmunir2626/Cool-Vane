@@ -11,7 +11,7 @@ import { errorKey } from '../../lib/authErrors.js';
 import { formatMoney } from '../../lib/money.js';
 import { todayKey } from '../../lib/time.js';
 import { filterJobs, jobMoney, jobNumber, jobStats, sortJobs, withStatus } from '../../lib/jobs.js';
-import { deleteJob, fetchCustomers, fetchJob, fetchJobParts, fetchJobs, fetchLead, updateJob } from '../../lib/jobsApi.js';
+import { changeJobStatus, deleteJob, fetchCustomers, fetchJob, fetchJobParts, fetchJobs, fetchLead, findJob } from '../../lib/jobsApi.js';
 import { useCompanyOptions } from '../../lib/useCompanyOptions.js';
 import { usePaged } from '../../lib/usePaged.js';
 import { useStaff } from '../../lib/useStaff.js';
@@ -60,16 +60,15 @@ function StatsSkeleton({ count }) {
 
 export default function JobsPage() {
   const { t, lang } = useI18n();
-  const { company, role, timeZone } = useAuth();
+  const { company, can, isAdmin, timeZone, monthStart } = useAuth();
   const toast = useToast();
   const navigate = useNavigate();
   const [params, setParams] = useSearchParams();
   const options = useCompanyOptions();
   const staff = useStaff();
   const currency = company.currency;
-  const canEdit = role === 'owner' || role === 'admin' || role === 'office';
-  const canDelete = role === 'owner' || role === 'admin';
-  const showMoney = canEdit;
+  // Everyone here sees what each job brings in. What all jobs of the month bring in is private, like Reports.
+  const showTotals = can('reports');
 
   const [jobs, setJobs] = useState(null); // null = still loading
   const [customers, setCustomers] = useState([]);
@@ -136,10 +135,23 @@ export default function JobsPage() {
     if (!wantsNew && !jobId) return;
     setParams({}, { replace: true });
     if (jobId) {
-      if (jobs.some((j) => j.id === jobId)) setDetail({ open: true, id: jobId });
+      if (jobs.some((j) => j.id === jobId)) {
+        setDetail({ open: true, id: jobId });
+        return;
+      }
+      // A notification can be newer than this list.
+      findJob(jobId)
+        .then((job) => {
+          if (!job) {
+            toast.info(t('errors.jobNotFound'));
+            return;
+          }
+          setJobs((list) => (list.some((j) => j.id === job.id) ? list : [job, ...list]));
+          setDetail({ open: true, id: job.id });
+        })
+        .catch(() => {});
       return;
     }
-    if (!canEdit) return;
     if (leadId) {
       fetchLead(leadId)
         .then((lead) => (lead ? openAdd({ lead }) : openAdd()))
@@ -147,12 +159,11 @@ export default function JobsPage() {
       return;
     }
     openAdd(customerId ? { customerId } : null);
-  }, [ready, jobs, params, setParams, canEdit, openAdd, toast, t]);
+  }, [ready, jobs, params, setParams, openAdd, toast, t]);
 
   const anyPanelOpen = form.open || detail.open || deleteAsk.open || schedule.open;
   // Keyboard shortcut: N adds a job (when not typing somewhere).
   useEffect(() => {
-    if (!canEdit) return undefined;
     const onKey = (e) => {
       if (e.key.toLowerCase() !== 'n' || e.metaKey || e.ctrlKey || e.altKey || anyPanelOpen) return;
       const el = document.activeElement;
@@ -162,10 +173,10 @@ export default function JobsPage() {
     };
     window.addEventListener('keydown', onKey);
     return () => window.removeEventListener('keydown', onKey);
-  }, [canEdit, anyPanelOpen, openAdd]);
+  }, [anyPanelOpen, openAdd]);
 
   const today = todayKey(timeZone);
-  const stats = useMemo(() => (jobs ? jobStats(jobs, { currency, timeZone }) : null), [jobs, currency, timeZone]);
+  const stats = useMemo(() => (jobs ? jobStats(jobs, { currency, timeZone, monthStart }) : null), [jobs, currency, timeZone, monthStart]);
   const tabCounts = useMemo(() => {
     if (!stats) return {};
     return { active: stats.active, today: stats.today, completed: stats.count.completed, cancelled: stats.count.cancelled, all: jobs.length };
@@ -203,10 +214,16 @@ export default function JobsPage() {
     // Show the change at once; the database sets the real "done on" day.
     replace(withStatus(job, status, today));
     try {
-      replace(await updateJob(job.id, { status, done_on: null }));
+      replace(await changeJobStatus(job, status));
       toast.success(t('jobs.statusChanged', { number: jobNumber(job.number), status: t(`jobStatuses.${status}`) }));
     } catch (err) {
-      replace(job);
+      if (err.code === 'job_changed') {
+        replace(err.fresh);
+        toast.error(t('dispatch.changedByOther', { number: jobNumber(job.number) }), t(errorKey(err)));
+        return;
+      }
+      if (err.code === 'record_gone') setJobs((list) => list.filter((j) => j.id !== job.id));
+      else replace(job);
       toast.error(t('toast.saveFailed'), t(errorKey(err)));
     }
   }
@@ -262,13 +279,11 @@ export default function JobsPage() {
       <EmptyState
         icon={Wrench}
         title={t('jobs.empty.title')}
-        text={t(canEdit ? 'jobs.empty.text' : 'jobs.empty.textReadOnly')}
+        text={t('jobs.empty.text')}
         action={
-          canEdit && (
-            <Button icon={Plus} onClick={() => openAdd()}>
-              {t('jobs.add')}
-            </Button>
-          )
+          <Button icon={Plus} onClick={() => openAdd()}>
+            {t('jobs.add')}
+          </Button>
         }
       />
     );
@@ -304,7 +319,15 @@ export default function JobsPage() {
         </span>
       ),
     },
-    { key: 'day', header: t('jobs.columns.day'), render: (j) => <JobDay job={j} today={today} /> },
+    {
+      key: 'day',
+      header: t('jobs.columns.day'),
+      render: (j) => (
+        <span className="num">
+          <JobDay job={j} today={today} />
+        </span>
+      ),
+    },
     { key: 'service', header: t('jobs.columns.service'), hideOnPhone: true, render: (j) => (j.service ? options.label('service', j.service) : <span className="muted">—</span>) },
     {
       key: 'technician',
@@ -322,42 +345,35 @@ export default function JobsPage() {
       },
     },
     { key: 'status', header: t('jobs.columns.status'), render: (j) => <StatusBadge status={j.status} /> },
-  ];
-  if (showMoney) {
-    columns.push(
-      { key: 'charge', header: t('jobs.columns.charge'), align: 'end', render: (j) => money(jobMoney(j, currency).charge) },
-      {
-        key: 'profit',
-        header: t('jobs.columns.profit'),
-        align: 'end',
-        hideOnPhone: true,
-        render: (j) => {
-          const m = jobMoney(j, currency);
-          return <span className={m.profit < 0 ? 'num--neg' : undefined}>{money(m.profit)}</span>;
-        },
+    { key: 'charge', header: t('jobs.columns.charge'), align: 'end', render: (j) => money(jobMoney(j, currency).charge) },
+    {
+      key: 'profit',
+      header: t('jobs.columns.profit'),
+      align: 'end',
+      hideOnPhone: true,
+      render: (j) => {
+        const m = jobMoney(j, currency);
+        return <span className={m.profit < 0 ? 'num--neg' : undefined}>{money(m.profit)}</span>;
       },
-    );
-  }
+    },
+  ];
 
-  const statCount = showMoney ? 4 : 3;
+  const statCount = showTotals ? 4 : 3;
   return (
     <>
       <div className="leads-head">
         <PageHeader title={t('nav.jobs')} subtitle={t('jobs.subtitle')}>
-          {canEdit && (
-            <Button variant="cta" icon={Plus} onClick={() => openAdd()} title={t('jobs.shortcut')} aria-keyshortcuts="n">
-              {t('jobs.add')}
-            </Button>
-          )}
+          <Button variant="cta" icon={Plus} onClick={() => openAdd()} title={t('jobs.shortcut')} aria-keyshortcuts="n">
+            {t('jobs.add')}
+          </Button>
         </PageHeader>
       </div>
-      {canEdit &&
-        createPortal(
-          <button type="button" className="fab" onClick={() => openAdd()} aria-label={t('jobs.add')}>
-            <Plus size={26} strokeWidth={2.2} aria-hidden="true" />
-          </button>,
-          document.body,
-        )}
+      {createPortal(
+        <button type="button" className="fab" onClick={() => openAdd()} aria-label={t('jobs.add')}>
+          <Plus size={26} strokeWidth={2.2} aria-hidden="true" />
+        </button>,
+        document.body,
+      )}
 
       {loadError ? (
         <EmptyState
@@ -393,11 +409,11 @@ export default function JobsPage() {
                 label={t('jobs.stats.done')}
                 value={stats.completedThisMonth}
                 tone={stats.completedThisMonth ? 'green' : undefined}
-                note={showMoney ? t('jobs.stats.doneNote', { value: formatMoney(stats.revenue, currency, lang) }) : t('jobs.stats.doneNoteCount')}
+                note={showTotals ? t('jobs.stats.doneNote', { value: formatMoney(stats.revenue, currency, lang) }) : t('jobs.stats.doneNoteCount')}
                 active={tab === 'completed'}
                 onClick={() => setTab('completed')}
               />
-              {showMoney && (
+              {showTotals && (
                 <Stat
                   label={t('jobs.stats.profit')}
                   value={<bdi>{formatMoney(stats.profit, currency, lang)}</bdi>}
@@ -446,38 +462,33 @@ export default function JobsPage() {
         </>
       )}
 
-      {canEdit && (
-        <JobForm
-          open={form.open}
-          job={form.job}
-          parts={form.parts}
-          preset={form.preset}
-          customers={customers}
-          otherJobs={jobs || []}
-          today={today}
-          onClose={() => setForm((f) => ({ ...f, open: false }))}
-          onSaved={onSaved}
-        />
-      )}
+      <JobForm
+        open={form.open}
+        job={form.job}
+        parts={form.parts}
+        preset={form.preset}
+        customers={customers}
+        otherJobs={jobs || []}
+        today={today}
+        onClose={() => setForm((f) => ({ ...f, open: false }))}
+        onSaved={onSaved}
+        onNewer={replace}
+      />
 
-      {canEdit && (
-        <ScheduleSheet
-          open={schedule.open && Boolean(scheduleJob)}
-          job={scheduleJob}
-          jobs={jobs || []}
-          today={today}
-          onClose={() => setSchedule((s) => ({ ...s, open: false }))}
-          onSave={reschedule}
-        />
-      )}
+      <ScheduleSheet
+        open={schedule.open && Boolean(scheduleJob)}
+        job={scheduleJob}
+        jobs={jobs || []}
+        today={today}
+        onClose={() => setSchedule((s) => ({ ...s, open: false }))}
+        onSave={reschedule}
+      />
 
       <JobDetails
         open={detail.open && Boolean(detailJob)}
         job={detailJob}
         today={today}
-        canEdit={canEdit}
-        canDelete={canDelete}
-        showMoney={showMoney}
+        canDelete={isAdmin}
         onClose={() => setDetail((d) => ({ ...d, open: false }))}
         onStatus={changeStatus}
         onEdit={openEdit}

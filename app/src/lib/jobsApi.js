@@ -1,5 +1,7 @@
 // Reading and saving customers and jobs in Supabase. Security rules in the database decide who may do what.
+import { refusal, saveIfSame, versionOf } from './saveIfSame.js';
 import { supabase } from './supabase.js';
+import { photoPaths, removeFiles } from './visitApi.js';
 
 const PAGE = 1000; // Supabase sends at most 1000 rows per request, so larger lists are read in pages.
 
@@ -13,12 +15,12 @@ async function fetchAll(build) {
   }
 }
 
-const CUSTOMER_COLUMNS = 'id, name, phone, phone_country, area, address, notes, lead_id, created_at';
-// updated_at lets the calendar notice when someone else changed the same job first.
-// invoices: the job's invoices (number and status), so a Done job shows its invoice.
-// Technicians are not allowed to see invoices, so for them this list is always empty.
+const CUSTOMER_COLUMNS = 'id, name, phone, phone_country, area, address, notes, lead_id, created_at, created_by, updated_at';
+// updated_at lets a save notice when someone else changed the same job first.
+// invoices: the job's invoices (id, number and status), so a Done job shows its invoice. They come from the
+// database function job_invoices, because Jobs can be open for someone who may not open Invoices.
 export const JOB_COLUMNS =
-  'id, number, customer_id, lead_id, source, service, description, status, was_done, scheduled_on, done_on, charge, parts_cost, notes, technician_id, start_time, duration_min, created_at, updated_at, customer:customers(id, name, phone, area, address), invoices(id, number, status)';
+  'id, number, customer_id, lead_id, source, service, description, status, was_done, scheduled_on, done_on, charge, parts_cost, parts_price, parts_sold_cost, notes, technician_id, start_time, duration_min, created_at, created_by, updated_at, customer:customers(id, name, phone, area, address), invoices:job_invoices';
 
 // ---------- Customers ----------
 export function fetchCustomers(companyId) {
@@ -33,20 +35,13 @@ export async function createCustomer(companyId, row) {
   return data;
 }
 
-export async function updateCustomer(id, row) {
-  const { data, error } = await supabase.from('customers').update(row).eq('id', id).select(CUSTOMER_COLUMNS).single();
-  if (error) throw error;
-  return data;
-}
+/** Fails with "customer_changed" when someone else changed the customer first (see saveIfSame). */
+export const updateCustomer = (customer, row) => saveIfSame({ table: 'customers', columns: CUSTOMER_COLUMNS, what: 'customer' }, customer, row);
 
 export async function deleteCustomer(id) {
   const { data, error } = await supabase.from('customers').delete().eq('id', id).select('id');
   if (error) throw error;
-  if (!data || data.length === 0) {
-    const refused = new Error('not_allowed');
-    refused.code = 'not_allowed';
-    throw refused;
-  }
+  if (!data || data.length === 0) throw refusal('not_allowed');
 }
 
 /** One lead, to start a job from it (includes the customer it is already linked to). */
@@ -102,7 +97,7 @@ export async function findJob(id) {
 export async function fetchJobParts(jobId) {
   const { data, error } = await supabase
     .from('job_parts')
-    .select('id, name, quantity, unit_cost, total_cost, position')
+    .select('id, part_id, name, quantity, unit_cost, total_cost, unit_price, price_total, position')
     .eq('job_id', jobId)
     .order('position');
   if (error) throw error;
@@ -118,35 +113,34 @@ export async function fetchJobsForLead(leadId) {
 
 /**
  * Saves the customer (when new), the job and its parts in one step: all or nothing.
+ * before (editing): the job as it was when the form opened. When someone else changed it since, this fails with
+ * "job_changed" and err.fresh = the job as it is now.
  * Returns the saved job, read back with its customer.
  */
-export async function saveJob({ companyId, jobId = null, customerId = null, newCustomer = null, job, parts }) {
+export async function saveJob({ companyId, before = null, customerId = null, newCustomer = null, job, parts }) {
   const { data: id, error } = await supabase.rpc('save_job', {
     p_company_id: companyId,
-    p_job_id: jobId,
+    p_job_id: before?.id ?? null,
     p_customer_id: customerId,
     p_new_customer: newCustomer,
     p_job: job,
     p_parts: parts,
+    p_expected_updated_at: before && versionOf(before),
   });
+  if (error?.message === 'job_changed') throw refusal('job_changed', await findJob(before.id));
   if (error) throw error;
   return fetchJob(id);
 }
 
-export async function updateJob(id, changes) {
-  const { data, error } = await supabase.from('jobs').update(changes).eq('id', id).select(JOB_COLUMNS).single();
-  if (error) throw error;
-  return data;
-}
+/** A new status with one tap. */
+export const changeJobStatus = (job, status) => saveIfSame({ table: 'jobs', columns: JOB_COLUMNS, what: 'job' }, job, { status, done_on: null }, ['status']);
 
 export async function deleteJob(id) {
+  const photos = await photoPaths(id);
   const { data, error } = await supabase.from('jobs').delete().eq('id', id).select('id');
   if (error) throw error;
-  if (!data || data.length === 0) {
-    const refused = new Error('not_allowed');
-    refused.code = 'not_allowed';
-    throw refused;
-  }
+  if (!data || data.length === 0) throw refusal('not_allowed');
+  await removeFiles(photos); // the technician's photos are files of their own
 }
 
 /** Money of jobs completed between two days (for the dashboard). */
@@ -154,7 +148,7 @@ export function fetchCompletedJobs(companyId, first, last) {
   return fetchAll(() =>
     supabase
       .from('jobs')
-      .select('id, number, status, done_on, charge, parts_cost')
+      .select('id, number, status, done_on, charge, parts_cost, parts_price, parts_sold_cost')
       .eq('company_id', companyId)
       .eq('status', 'completed')
       .gte('done_on', first)

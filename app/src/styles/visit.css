@@ -1,0 +1,98 @@
+/* =========================================================
+   Technician view: the job that matters now, start and
+   finish, photos and the signature. Also in the office's
+   job panel ("From the technician").
+   ========================================================= */
+
+/* ---------- The job on top ---------- */
+.focus-job { overflow: hidden; border: 1px solid #c9ddf3; border-radius: 16px; background: #fff; box-shadow: 0 8px 24px rgba(11, 79, 156, 0.08); }
+.focus-job--now { border-color: #f5d08a; box-shadow: 0 8px 24px rgba(180, 120, 10, 0.1); }
+.focus-job__open {
+  display: grid; grid-template-columns: minmax(0, 1fr); gap: 3px; width: 100%; padding: 16px 16px 14px; border: 0; background: none; color: inherit; font: inherit; text-align: start;
+  cursor: pointer; -webkit-tap-highlight-color: transparent; transition: background-color var(--fast);
+}
+.focus-job__open:hover { background: #fafcff; }
+.focus-job__open:active { background: var(--surface); }
+.focus-job__open:focus-visible { outline: 2px solid var(--primary); outline-offset: -3px; border-radius: 15px; }
+.focus-job__when { justify-self: start; margin-bottom: 5px; padding: 3px 10px; border-radius: 999px; background: var(--primary-50); color: var(--primary); font-size: 14px; font-weight: 640; }
+.focus-job--now .focus-job__when { background: #fef3dc; color: #8a4f06; }
+.focus-job__name { font-size: 19px; font-weight: 680; line-height: 1.3; color: var(--ink); overflow-wrap: break-word; }
+.focus-job__what { font-size: 14.5px; overflow-wrap: break-word; }
+.focus-job__what bdi { font-weight: 640; color: var(--primary); }
+.focus-job .my-job__place { font-size: 14.5px; }
+.focus-job__actions { display: flex; gap: 8px; padding: 0 16px 16px; }
+.focus-job__actions .btn { height: 52px; border-radius: 13px; }
+.focus-job__actions .btn--icon-only { flex: none; width: 52px; }
+.focus-job__actions .btn:not(.btn--icon-only) { flex: 1; min-width: 0; font-size: 16.5px; font-weight: 640; }
+
+/* ---------- In the panel ---------- */
+.btn--wide { flex: 1; height: 50px; font-size: 16px; font-weight: 640; }
+.sheet--bottom .sheet__foot > .btn--wide { height: 52px; border-radius: 13px; }
+.visit-view { animation: visit-in 280ms var(--ease-out); }
+@keyframes visit-in { from { opacity: 0; transform: translateY(6px); } }
+.visit-state { display: grid; grid-template-columns: minmax(0, 1fr); justify-items: start; gap: 2px; padding: 13px 16px; border-radius: 14px; font-size: 14.5px; }
+.visit-state--now { background: #fef6e4; color: #6f4206; }
+.visit-state--done { background: var(--success-50); color: #14532d; }
+.visit-state__title { display: flex; align-items: center; gap: 7px; font-size: 16px; font-weight: 660; }
+.visit-state p { overflow-wrap: anywhere; }
+.visit-state > .btn, .visit-state__buttons { margin-top: 8px; }
+.visit-state__buttons { display: flex; flex-wrap: wrap; gap: 8px; }
+.visit-state .btn--ghost { background: rgba(255, 255, 255, 0.7); }
+.visit-state .btn--ghost:hover:not(:disabled) { background: #fff; }
+.finish-job h3.field__label { margin: 0; font-size: 14.5px; }
+
+/* ---------- Photos ---------- */
+.job-photos { display: grid; grid-template-columns: minmax(0, 1fr); gap: 10px; }
+.photos { display: grid; grid-template-columns: repeat(auto-fill, minmax(84px, 1fr)); gap: 8px; margin: 0; padding: 0; list-style: none; }
+.photo { position: relative; display: grid; place-items: center; width: 100%; aspect-ratio: 1; padding: 0; overflow: hidden; border: 1px solid var(--border); border-radius: 12px; background: var(--surface-2); }
+button.photo { cursor: pointer; -webkit-tap-highlight-color: transparent; transition: transform var(--fast) var(--ease-out); }
+button.photo:active { transform: scale(0.96); }
+button.photo:focus-visible { outline: 2px solid var(--primary); outline-offset: 2px; }
+.photo img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
+.photo--waiting img, .photo--sending img, .photo--failed img { opacity: 0.4; }
+.photo--failed { border-color: #f3b4ae; background: var(--danger-50); }
+.photo__sending { position: relative; display: grid; place-items: center; }
+.photo__wait { width: 100%; height: 100%; background: linear-gradient(100deg, var(--surface-2) 40%, #f7f9fc 50%, var(--surface-2) 60%) 0 0 / 220% 100%; animation: photo-wait 1.3s linear infinite; }
+@keyframes photo-wait { from { background-position-x: 160%; } to { background-position-x: -60%; } }
+.photo__gone { display: grid; justify-items: center; gap: 4px; padding: 6px; color: var(--muted); font-size: 11.5px; line-height: 1.35; text-align: center; }
+.photo__buttons { position: relative; display: flex; gap: 6px; }
+.photo__buttons button { display: grid; place-items: center; width: 36px; height: 36px; padding: 0; border: 0; border-radius: 999px; background: #fff; color: var(--danger); box-shadow: var(--shadow-md); cursor: pointer; }
+.job-photos__failed { color: var(--danger); font-size: 14px; }
+.job-photos__add { display: grid; grid-template-columns: repeat(auto-fit, minmax(130px, 1fr)); gap: 8px; }
+.job-photos__add .btn { height: 46px; padding: 0 10px; }
+
+/* One photo, large */
+.sheet--photo .sheet__body { padding: 0; background: #0f172a; }
+.photo-view { display: grid; place-items: center; min-height: 240px; color: #fff; }
+.photo-view img { display: block; max-width: 100%; max-height: min(72dvh, 900px); object-fit: contain; }
+.photo-view .photo__wait { height: 300px; background: #1b2638; animation: none; }
+.photo-view .photo__gone { color: #cbd5e1; font-size: 14px; }
+.sheet--photo .sheet__foot { flex-wrap: nowrap; align-items: center; justify-content: space-between; }
+.sheet--photo .sheet__foot > .photo-view__delete { flex: none; }
+.photo-view__move { display: flex; gap: 8px; margin-inline-start: auto; direction: inherit; }
+.photo-view__move .btn { width: 52px; height: 46px; padding: 0; }
+
+/* ---------- The signature ---------- */
+.signature { display: block; width: 100%; aspect-ratio: 2; background: #fff; }
+.signature path { fill: none; stroke: #10223d; stroke-width: 4.5; stroke-linecap: round; stroke-linejoin: round; }
+.signature-pad { position: relative; overflow: hidden; border: 1px solid var(--border-strong); border-radius: 12px; background: #fff; }
+.signature-pad .signature { touch-action: none; user-select: none; -webkit-user-select: none; -webkit-touch-callout: none; cursor: crosshair; }
+.signature-pad__line { stroke: var(--border-strong); stroke-width: 2; stroke-dasharray: 7 7; }
+.signature-pad__hint { position: absolute; inset: 0; display: grid; place-items: center; color: #94a3b8; font-size: 16px; pointer-events: none; }
+.signature-pad__clear { position: absolute; top: 8px; inset-inline-end: 8px; }
+.signed-note { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 10px; padding: 12px 14px; border-radius: 12px; background: var(--success-50); color: var(--success); font-size: 14.5px; }
+.signed-note > span { flex: 1 1 140px; min-width: 0; overflow-wrap: anywhere; }
+.signed-note svg { flex: none; }
+
+/* ---------- In the office's job panel ---------- */
+.from-tech .photos { grid-template-columns: repeat(auto-fill, minmax(76px, 1fr)); }
+.from-tech .ledger__row { flex-wrap: wrap; gap: 2px 16px; }
+.from-tech .ledger__row dd { margin-inline-start: auto; }
+.signed-by { margin: 0; overflow: hidden; border: 1px solid var(--border); border-radius: 12px; }
+.signed-by .signature { max-width: 340px; margin-inline: auto; }
+.signed-by figcaption { padding: 9px 14px; border-top: 1px solid var(--border); background: var(--surface); font-size: 14px; overflow-wrap: anywhere; }
+.signed-by figcaption:first-child { border-top: 0; }
+
+@media (prefers-reduced-motion: reduce) {
+  .visit-view, .photo__wait { animation: none; }
+}

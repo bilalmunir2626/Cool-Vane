@@ -1,0 +1,86 @@
+/* =========================================================
+   Notifications: the bell, its list, the pop-up and the
+   switches in Settings
+   ========================================================= */
+
+/* ---------- The bell ---------- */
+.bell-btn { position: relative; flex: none; width: 40px; height: 40px; }
+.bell-btn__count {
+  position: absolute; top: 2px; inset-inline-end: 1px; display: grid; place-items: center; box-sizing: border-box; min-width: 20px; height: 20px; padding: 0 4px;
+  border: 2px solid #fff; border-radius: 999px; background: var(--danger); color: #fff; font-size: 11px; font-weight: 700; line-height: 1;
+  animation: bell-in 320ms cubic-bezier(0.34, 1.56, 0.64, 1);
+}
+@keyframes bell-in { from { transform: scale(0.4); opacity: 0; } }
+
+/* ---------- The list ---------- */
+.alert-list { display: grid; grid-template-columns: minmax(0, 1fr); gap: 16px; }
+.alert-rows { display: grid; grid-template-columns: minmax(0, 1fr); margin: 0; padding: 0; list-style: none; border: 1px solid var(--border); border-radius: 14px; overflow: hidden; }
+.alert-rows li + li { border-top: 1px solid var(--border); }
+.alert-row {
+  display: flex; align-items: flex-start; gap: 12px; width: 100%; padding: 13px 14px; border: 0; background: #fff; color: inherit; font: inherit; text-align: start;
+  cursor: pointer; -webkit-tap-highlight-color: transparent; transition: background-color var(--fast);
+}
+.alert-row:hover { background: var(--surface); }
+.alert-row:active { background: var(--surface-2); }
+.alert-row:focus-visible { outline: 2px solid var(--primary); outline-offset: -2px; border-radius: 13px; }
+.alert-row.is-fresh { background: var(--primary-50); }
+.alert-row.is-fresh:hover { background: #e3eefa; }
+.alert-row__text { flex: 1; min-width: 0; display: grid; gap: 1px; }
+.alert-row__title { font-size: 15px; font-weight: 620; line-height: 1.4; color: var(--ink); overflow-wrap: break-word; }
+.alert-row__more { font-size: 14px; line-height: 1.45; overflow-wrap: anywhere; }
+.alert-row__time { font-size: 12.5px; color: var(--muted); }
+html[lang='ar'] .alert-row__title, html[lang='ar'] .alert-row__more { line-height: 1.65; }
+.alert-icon { flex: none; display: grid; place-items: center; width: 36px; height: 36px; border-radius: 10px; }
+.alert-icon--blue { background: #e3eefa; color: var(--primary); }
+.alert-icon--amber { background: #fef3dc; color: #a15c07; }
+.alert-icon--red { background: #fdeceb; color: var(--danger); }
+.alert-icon--green { background: #e3f8ea; color: var(--success); }
+
+/* "Turn on notifications", above the list */
+.alert-card { display: grid; justify-items: start; gap: 4px; padding: 14px 16px; border: 1px solid #d3e3f5; border-radius: 14px; background: var(--primary-50); font-size: 14px; }
+.alert-card .btn { margin-top: 8px; }
+.alert-card__title { font-size: 15px; font-weight: 620; color: var(--ink); }
+.alert-help { overflow-wrap: anywhere; }
+
+/* ---------- The pop-up ---------- */
+.alert-ask { padding-top: 46px; }
+.alert-ask__preview { display: grid; grid-template-columns: minmax(0, 1fr); gap: 8px; padding: 18px 14px; border-radius: 16px; background: radial-gradient(120% 90% at 50% 0%, #dcebfb 0%, #eef4fb 55%, #e6effa 100%); }
+.alert-ask__note {
+  display: flex; align-items: flex-start; gap: 11px; padding: 11px 13px; border-radius: 14px; background: #fff; box-shadow: 0 6px 18px rgba(15, 23, 42, 0.1); text-align: start;
+  animation: alert-note 520ms 140ms cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+.alert-ask__note + .alert-ask__note { animation-delay: 420ms; }
+@keyframes alert-note { from { opacity: 0; transform: translateY(-14px) scale(0.96); } }
+.alert-ask__icon { display: grid; place-items: center; width: 72px; height: 72px; margin: 12px auto 0; border-radius: 999px; animation: bell-in 420ms cubic-bezier(0.34, 1.56, 0.64, 1) both; }
+.alert-ask__icon--on { background: var(--success-50); color: var(--success); }
+.alert-ask__icon--blocked { background: #fef3dc; color: #a15c07; }
+.alert-ask .alert-help { max-width: 40ch; margin: 10px auto 0; color: var(--muted); text-align: center; }
+
+/* ---------- Settings ---------- */
+.alert-settings { display: grid; grid-template-columns: minmax(0, 1fr); gap: 22px; scroll-margin-top: calc(var(--topbar-h) + env(safe-area-inset-top) + 16px); }
+.alert-settings .panel__head { margin-bottom: -6px; }
+.alert-settings__wait { display: grid; grid-template-columns: minmax(0, 1fr); gap: 16px; }
+.alert-device { display: flex; flex-wrap: wrap; align-items: center; gap: 12px 14px; padding: 14px 16px; border: 1px solid var(--border-strong); border-radius: 12px; background: var(--surface); font-size: 14px; }
+.alert-device.is-on { border-color: #bbf7d0; background: var(--success-50); }
+.alert-device__icon { flex: none; display: grid; place-items: center; width: 40px; height: 40px; border-radius: 11px; background: #fff; color: var(--muted); }
+.alert-device.is-on .alert-device__icon { color: var(--success); }
+.alert-device__text { flex: 1 1 220px; min-width: 0; display: grid; gap: 1px; }
+.alert-device__buttons { display: flex; flex-wrap: wrap; gap: 8px; }
+.alert-group { display: grid; grid-template-columns: minmax(0, 1fr); gap: 10px; min-width: 0; margin: 0; padding: 0; border: 0; }
+.alert-group__title { float: left; width: 100%; padding: 0; font-size: 15px; font-weight: 640; color: var(--ink); }
+[dir='rtl'] .alert-group__title { float: right; }
+.alert-group .field { max-width: 320px; }
+.alert-hour { font-variant-numeric: tabular-nums; }
+
+@media (max-width: 640px) {
+  .alert-device__buttons { width: 100%; }
+  .alert-device__buttons .btn { flex: 1 1 auto; height: 40px; }
+  .alert-group .field { max-width: none; }
+}
+@media (max-width: 380px) {
+  .alert-row { padding-inline: 12px; gap: 10px; }
+  .topbar__end { gap: 4px; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .bell-btn__count, .alert-ask__note, .alert-ask__icon { animation: none; }
+}

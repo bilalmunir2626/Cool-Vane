@@ -1,7 +1,8 @@
 // Leads: the lists of choices and the rules, kept apart from the screens so they can be tested.
 import { checkPhone } from './countries.js';
 import { toDecimalString, toMinor } from './money.js';
-import { addDays, monthRange, todayKey } from './time.js';
+import { companyMonth } from './months.js';
+import { addDays, dayRange, todayKey } from './time.js';
 
 /** Pipeline order. Won and Lost close a lead. */
 export const STAGES = ['new', 'contacted', 'quote_sent', 'won', 'lost'];
@@ -184,10 +185,10 @@ export function sortLeads(leads, tab) {
   return list.sort(newest);
 }
 
-/** Numbers for the tabs and the summary at the top of the page. */
-export function leadStats(leads, { currency, timeZone, now = new Date() }) {
-  const today = todayKey(timeZone, now);
-  const { start, end } = monthRange(today.slice(0, 7), timeZone);
+/** Numbers for the tabs and the summary at the top of the page. monthStart: the day the company's month starts. */
+export function leadStats(leads, { currency, timeZone, monthStart = 1, now = new Date() }) {
+  const { first, last, today } = companyMonth(timeZone, monthStart, now);
+  const { start, end } = dayRange(first, last, timeZone);
   const inMonth = (iso) => {
     if (!iso) return false;
     const t = new Date(iso).getTime();

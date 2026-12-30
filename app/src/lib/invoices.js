@@ -69,7 +69,8 @@ export function vatOf(subtotalMinor, basis) {
   return Number(rest >= 5000n ? whole + 1n : whole);
 }
 
-export const emptyLine = () => ({ key: Math.random().toString(36).slice(2), description: '', quantity: '1', unitPrice: '' });
+// partId: a part from the parts list (invoices without a job only). unitCost: the cost of one kept on a saved line.
+export const emptyLine = () => ({ key: Math.random().toString(36).slice(2), description: '', quantity: '1', unitPrice: '', partId: '', unitCost: null });
 
 /** Days between two "YYYY-MM-DD" days (b - a). */
 export function daysBetween(a, b) {
@@ -87,18 +88,39 @@ export function defaultLineText(job, serviceLabel, t) {
 /**
  * Form values for a new invoice made from a Done job.
  * settings: { payment_days } from the company. serviceLabel: the job's service in the person's language.
+ * parts (optional): the job's part lines. Parts with a customer price get their own invoice line,
+ * and the first line is the service charge (the rest of the job's charge). The total is always the job's charge.
  */
-export function invoiceFormFromJob(job, { today, currency, paymentDays = 0, lineText }) {
+export function invoiceFormFromJob(job, { today, currency, paymentDays = 0, lineText, parts = [] }) {
   const customer = job.customer || {};
   const charge = toMinor(job.charge ?? 0, currency) ?? 0;
   const days = Number.isInteger(paymentDays) && paymentDays >= 0 ? paymentDays : 0;
+  const priced = parts
+    .filter((p) => p.unit_price !== null && p.unit_price !== undefined && (toMinor(p.unit_price, currency) ?? 0) > 0)
+    .map((p) => ({ ...p, total: toMinor(p.price_total ?? 0, currency) ?? 0 }));
+  const partsPrice = priced.reduce((sum, p) => sum + p.total, 0);
+  let lines = [{ ...emptyLine(), description: lineText, quantity: '1', unitPrice: charge ? toDecimalString(charge, currency) : '' }];
+  // Only split when the numbers add up exactly to the job's charge.
+  if (priced.length > 0 && partsPrice <= charge && priced.length < MAX_LINES) {
+    const service = charge - partsPrice;
+    const partLines = priced.map((p) => ({
+      ...emptyLine(),
+      description: String(p.name || '').slice(0, 300),
+      quantity: hundredthsToString(toHundredths(String(p.quantity)) ?? 100),
+      unitPrice: toDecimalString(toMinor(p.unit_price, currency) ?? 0, currency),
+    }));
+    const check = partLines.reduce((sum, l) => sum + lineTotal(toHundredths(l.quantity) ?? 0, toMinor(l.unitPrice, currency) ?? 0), 0);
+    if (check === partsPrice) {
+      lines = [...(service > 0 ? [{ ...emptyLine(), description: lineText, quantity: '1', unitPrice: toDecimalString(service, currency) }] : []), ...partLines];
+    }
+  }
   return {
     billName: customer.name || '',
     billAddress: [customer.area, customer.address].filter(Boolean).join(', ').slice(0, 500),
     issuedOn: today,
     dueOn: addDays(today, days),
     notes: '',
-    lines: [{ ...emptyLine(), description: lineText, quantity: '1', unitPrice: charge ? toDecimalString(charge, currency) : '' }],
+    lines,
   };
 }
 
@@ -134,6 +156,41 @@ export function manualRevenue(invoices, { currency, first, last }) {
   return sum;
 }
 
+/**
+ * Parts sold on invoices made without a job (same invoices as manualRevenue), in minor units:
+ * sales = what the customer paid for those parts (already inside manualRevenue), cost = what they cost you.
+ */
+export function manualPartsMoney(invoices, { currency, first, last }) {
+  let sales = 0;
+  let cost = 0;
+  for (const inv of invoices) {
+    if (inv.job_id || inv.status !== 'issued' || inv.counts_in_profit === false || inv.issued_on < first || inv.issued_on > last) continue;
+    sales += toMinor(inv.parts_sales ?? 0, currency) ?? 0;
+    cost += toMinor(inv.parts_cost ?? 0, currency) ?? 0;
+  }
+  return { sales, cost };
+}
+
+/**
+ * Cost of the parts on an invoice form while typing (minor units): lines linked to the parts list only.
+ * A saved line keeps its own cost; a new line uses the part's cost now. catalog: Map id -> part.
+ */
+export function formPartsCost(form, catalog, currency) {
+  let cost = 0;
+  let sales = 0;
+  for (const l of form.lines) {
+    if (!l.partId) continue;
+    const h = toHundredths(l.quantity);
+    if (!h) continue;
+    const part = catalog.get(l.partId);
+    const unit = l.unitCost !== null && l.unitCost !== undefined ? toMinor(l.unitCost, currency) ?? 0 : part ? toMinor(part.unit_cost ?? 0, currency) ?? 0 : 0;
+    cost += lineTotal(h, unit);
+    const price = String(l.unitPrice).trim() ? exactMinor(l.unitPrice, currency) : 0;
+    if (price !== null && price >= 0) sales += lineTotal(h, price);
+  }
+  return { cost, sales, profit: sales - cost };
+}
+
 /** A saved invoice (with its lines) as form values. */
 export function invoiceToForm(inv, lines, currency) {
   return {
@@ -148,6 +205,8 @@ export function invoiceToForm(inv, lines, currency) {
       description: l.description,
       quantity: hundredthsToString(toHundredths(String(l.quantity)) ?? 100),
       unitPrice: toDecimalString(toMinor(l.unit_price, currency) ?? 0, currency),
+      partId: l.part_id || '',
+      unitCost: l.part_id && l.unit_cost !== null && l.unit_cost !== undefined ? l.unit_cost : null,
     })),
   };
 }
@@ -207,7 +266,10 @@ export function validateInvoice(form, currency, { today }) {
       return;
     }
     subtotal += lineTotal(h, unit);
-    lines.push({ description: desc, quantity: hundredthsToString(h), unit_price: toDecimalString(unit, currency) });
+    const line = { description: desc, quantity: hundredthsToString(h), unit_price: toDecimalString(unit, currency) };
+    // A part from the parts list (invoices without a job): it leaves stock and its cost comes off profit.
+    if (l.partId) line.part_id = l.partId;
+    lines.push(line);
   });
   if (!Object.keys(lineErrors).length) {
     if (lines.length === 0) errors.lines = 'invoices.form.needsLine';

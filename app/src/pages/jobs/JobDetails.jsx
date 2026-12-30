@@ -4,6 +4,7 @@ import { useNavigate } from 'react-router-dom';
 import { CalendarClock, Lock, MessageCircle, Pencil, Phone, Receipt, Trash2, UserRound } from 'lucide-react';
 import { useI18n } from '../../i18n/I18nProvider.jsx';
 import { useAuth } from '../../auth/AuthProvider.jsx';
+import { AddedBy } from '../../components/RecordNotes.jsx';
 import { Button, Drawer, Skeleton } from '../../components/ui/index.js';
 import { formatPhone } from '../../lib/countries.js';
 import { formatMoney, toMinor } from '../../lib/money.js';
@@ -17,12 +18,13 @@ import { canMove } from '../../lib/dispatch.js';
 import { activeInvoice, invoiceNumber } from '../../lib/invoices.js';
 import { TechAvatar, techName, useDurationLabel, useTimeLabel } from '../dispatch/DispatchBits.jsx';
 import '../../styles/dispatch.css';
+import FromTechnician from './FromTechnician.jsx';
 import { JobDay, ProfitBox, StatusPicker } from './JobBits.jsx';
 
 /** onReschedule (optional): shows a "Reschedule" button for jobs still to do. */
-export default function JobDetails({ open, job, today, canEdit, canDelete, showMoney, onClose, onStatus, onEdit, onDelete, onOpenCustomer, onReschedule }) {
+export default function JobDetails({ open, job, today, canDelete, onClose, onStatus, onEdit, onDelete, onOpenCustomer, onReschedule }) {
   const { t, lang } = useI18n();
-  const { company, role } = useAuth();
+  const { company, can } = useAuth();
   const navigate = useNavigate();
   const options = useCompanyOptions();
   const staff = useStaff();
@@ -35,7 +37,7 @@ export default function JobDetails({ open, job, today, canEdit, canDelete, showM
   const jobId = job?.id;
   const partsCost = job?.parts_cost;
   useEffect(() => {
-    if (!open || !jobId || !showMoney) return undefined;
+    if (!open || !jobId) return undefined;
     let alive = true;
     setParts((p) => (p.jobId === jobId ? p : { jobId, rows: null, failed: false }));
     fetchJobParts(jobId)
@@ -44,7 +46,7 @@ export default function JobDetails({ open, job, today, canEdit, canDelete, showM
     return () => {
       alive = false;
     };
-  }, [open, jobId, partsCost, showMoney]);
+  }, [open, jobId, partsCost]);
 
   if (!job) return null;
 
@@ -58,7 +60,7 @@ export default function JobDetails({ open, job, today, canEdit, canDelete, showM
   const deletable = jobCanBeDeleted(job);
   // A job with an invoice follows the invoice: its status, customer and charge are changed there.
   const invoice = activeInvoice(job);
-  const canInvoice = showMoney && (role === 'owner' || role === 'admin' || role === 'office');
+  const canInvoice = can('invoices');
   const lockNote = canDelete && !deletable ? t(job.status === 'completed' ? 'jobs.details.lockedDone' : 'jobs.details.lockedWasDone') : null;
 
   const rows = [
@@ -87,7 +89,12 @@ export default function JobDetails({ open, job, today, canEdit, canDelete, showM
               × {hundredthsToString(toHundredths(String(p.quantity)) ?? 100)}
             </span>
           </dt>
-          <dd className="num">{fmt(toMinor(p.total_cost, currency) ?? 0)}</dd>
+          <dd className="num">
+            {fmt(toMinor(p.total_cost, currency) ?? 0)}
+            {p.unit_price !== null && p.unit_price !== undefined && (
+              <span className="muted job-part-price"> · {t('jobs.details.soldFor', { value: formatMoney(toMinor(p.price_total ?? 0, currency) ?? 0, currency, lang) })}</span>
+            )}
+          </dd>
         </div>
       ))
     );
@@ -108,11 +115,9 @@ export default function JobDetails({ open, job, today, canEdit, canDelete, showM
           <Button variant="secondary" icon={UserRound} onClick={() => onOpenCustomer(job.customer_id)}>
             {t('jobs.details.customer')}
           </Button>
-          {canEdit && (
-            <Button variant="secondary" icon={Pencil} onClick={() => onEdit(job)}>
-              {t('common.edit')}
-            </Button>
-          )}
+          <Button variant="secondary" icon={Pencil} onClick={() => onEdit(job)}>
+            {t('common.edit')}
+          </Button>
         </>
       }
     >
@@ -136,8 +141,8 @@ export default function JobDetails({ open, job, today, canEdit, canDelete, showM
           <h3 className="lead-detail__label" id={statusLabelId}>
             {t('jobs.form.status')}
           </h3>
-          <StatusPicker value={job.status} onChange={(s) => onStatus(job, s)} labelId={statusLabelId} disabled={!canEdit || Boolean(invoice)} />
-          {job.status === 'completed' && showMoney && (
+          <StatusPicker value={job.status} onChange={(s) => onStatus(job, s)} labelId={statusLabelId} disabled={Boolean(invoice)} />
+          {job.status === 'completed' && (
             <p className={`lead-detail__note${money.charge === 0 ? ' lead-detail__note--warn' : ''}`}>
               {money.charge === 0
                 ? t('jobs.details.doneNoCharge')
@@ -152,14 +157,15 @@ export default function JobDetails({ open, job, today, canEdit, canDelete, showM
           )}
         </section>
 
-        {canInvoice && (job.status === 'completed' || invoice) && (
+        {(invoice || (canInvoice && job.status === 'completed')) && (
           <section className="lead-detail__section">
             <h3 className="lead-detail__label">{t('jobs.details.invoice')}</h3>
             <div className="job-invoice">
+              {/* The note also says why the status can't be changed here, so everyone sees it. */}
               <p className="job-invoice__text">
                 {invoice ? t('jobs.details.invoicedNote', { number: invoiceNumber(invoice.number) }) : t('jobs.details.notInvoiced')}
               </p>
-              {invoice ? (
+              {!canInvoice ? null : invoice ? (
                 <Button variant="secondary" size="sm" icon={Receipt} onClick={() => navigate(`/invoices?invoice=${invoice.id}`)}>
                   {t('jobs.details.openInvoice', { number: invoiceNumber(invoice.number) })}
                 </Button>
@@ -195,7 +201,7 @@ export default function JobDetails({ open, job, today, canEdit, canDelete, showM
                 </dd>
               </div>
             </dl>
-            {canEdit && onReschedule && canMove(job) && (
+            {onReschedule && canMove(job) && (
               <Button variant="secondary" size="sm" icon={CalendarClock} onClick={() => onReschedule(job)} className="when-card__btn">
                 {t('dispatch.reschedule.button')}
               </Button>
@@ -203,20 +209,21 @@ export default function JobDetails({ open, job, today, canEdit, canDelete, showM
           </div>
         </section>
 
-        {showMoney && (
-          <section className="lead-detail__section">
-            <h3 className="lead-detail__label">{t('jobs.form.money')}</h3>
-            <ProfitBox
-              charge={money.charge}
-              parts={money.parts}
-              profit={money.profit}
-              margin={money.margin}
-              currency={currency}
-              lines={partRows && partRows.length === 0 ? null : partLines}
-            />
-            {parts.failed && <p className="field__hint">{t('jobs.details.partsFailed')}</p>}
-          </section>
-        )}
+        <FromTechnician open={open} job={job} />
+
+        <section className="lead-detail__section">
+          <h3 className="lead-detail__label">{t('jobs.form.money')}</h3>
+          <ProfitBox
+            charge={money.charge}
+            parts={money.parts}
+            profit={money.profit}
+            margin={money.margin}
+            currency={currency}
+            lines={partRows && partRows.length === 0 ? null : partLines}
+            breakdown={money.partsPrice > 0 ? { service: money.service, partsPrice: money.partsPrice } : null}
+          />
+          {parts.failed && <p className="field__hint">{t('jobs.details.partsFailed')}</p>}
+        </section>
 
         <section className="lead-detail__section">
           <h3 className="lead-detail__label">{t('leads.details.info')}</h3>
@@ -249,6 +256,7 @@ export default function JobDetails({ open, job, today, canEdit, canDelete, showM
               </div>
             ))}
         </section>
+        <AddedBy record={job} />
       </div>
     </Drawer>
   );

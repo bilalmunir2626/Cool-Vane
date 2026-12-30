@@ -5,13 +5,15 @@ import { useI18n } from '../../i18n/I18nProvider.jsx';
 import { useAuth } from '../../auth/AuthProvider.jsx';
 import { Alert } from '../../components/Ui.jsx';
 import { PhoneField, TextAreaField, TextField } from '../../components/Fields.jsx';
+import { ChangedAlert } from '../../components/RecordNotes.jsx';
 import { Button, Drawer, useToast } from '../../components/ui/index.js';
 import { checkPhone } from '../../lib/countries.js';
 import { errorKey } from '../../lib/authErrors.js';
 import { customerToForm, emptyCustomerForm, findCustomerByPhone, validateCustomer } from '../../lib/jobs.js';
 import { createCustomer, updateCustomer } from '../../lib/jobsApi.js';
 
-export default function CustomerForm({ open, customer, customers, onClose, onSaved, onOpenCustomer }) {
+/** onNewer(customer): someone else changed this customer while the form was open, and this is how it is now. */
+export default function CustomerForm({ open, customer, customers, onClose, onSaved, onNewer, onOpenCustomer }) {
   const { t } = useI18n();
   const { company } = useAuth();
   const toast = useToast();
@@ -23,6 +25,7 @@ export default function CustomerForm({ open, customer, customers, onClose, onSav
   const [form, setForm] = useState(() => emptyCustomerForm(company.country));
   const [errors, setErrors] = useState({});
   const [saving, setSaving] = useState(false);
+  const [newer, setNewer] = useState(null); // the version someone else saved while this was open
 
   const customerId = customer?.id;
   useEffect(() => {
@@ -31,6 +34,7 @@ export default function CustomerForm({ open, customer, customers, onClose, onSav
     setForm(current ? customerToForm(current, company.country) : emptyCustomerForm(company.country));
     setErrors({});
     setSaving(false);
+    setNewer(null);
   }, [open, customerId, company.country]);
 
   const set = (key, value) => {
@@ -59,12 +63,15 @@ export default function CustomerForm({ open, customer, customers, onClose, onSav
     }
     setSaving(true);
     try {
-      const saved = isEdit ? await updateCustomer(customer.id, result.row) : await createCustomer(company.id, result.row);
+      const saved = isEdit ? await updateCustomer(newer || customer, result.row) : await createCustomer(company.id, result.row);
       toast.success(t(isEdit ? 'customers.updated' : 'customers.added'));
       onSaved(saved, !isEdit);
     } catch (err) {
       setSaving(false);
-      toast.error(t('toast.saveFailed'), t(errorKey(err)));
+      if (err.code === 'customer_changed') {
+        setNewer(err.fresh);
+        onNewer(err.fresh);
+      } else toast.error(t('toast.saveFailed'), t(errorKey(err)));
     }
   }
 
@@ -90,6 +97,7 @@ export default function CustomerForm({ open, customer, customers, onClose, onSav
       }
     >
       <form id={formId} className="form" onSubmit={submit} noValidate>
+        {newer && <ChangedAlert key={newer.updated_at} name={customer.name} />}
         <TextField
           label={t('customers.fields.name')}
           icon={UserRound}

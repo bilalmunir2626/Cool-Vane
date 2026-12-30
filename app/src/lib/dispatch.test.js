@@ -172,6 +172,12 @@ describe('the board', () => {
     expect(unknown.at(-1)).toMatchObject({ id: 'zz', unknown: true });
   });
 
+  it('office staff who are only on payroll have no lane, unless an old job has their name', () => {
+    const team = [...staff, { id: 'o1', name: 'Sara', position: 4, active: true, is_technician: false }];
+    expect(lanesFor(team, []).map((l) => l.id)).toEqual([UNASSIGNED, 's1', 's2']);
+    expect(lanesFor(team, [job({ id: 'a', technician_id: 'o1' })]).map((l) => l.id)).toEqual([UNASSIGNED, 's1', 's2', 'o1']);
+  });
+
   it('sorts timed jobs first, by time, then jobs with no time', () => {
     const list = [job({ id: 'a', number: 3 }), job({ id: 'b', start_time: '13:00:00' }), job({ id: 'c', start_time: '08:00:00' }), job({ id: 'd', number: 1 })];
     expect(sortByTime(list).map((j) => j.id)).toEqual(['c', 'b', 'd', 'a']);

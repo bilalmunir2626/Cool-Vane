@@ -3,7 +3,7 @@
 import { checkPhone } from './countries.js';
 import { toDecimalString, toMinor } from './money.js';
 import { SERVICES, SOURCES, normalizeText } from './leads.js';
-import { addDays, monthRange, todayKey } from './time.js';
+import { companyMonth } from './months.js';
 import { DEFAULT_DURATION, parseTime, validateSchedule } from './dispatch.js';
 
 export const JOB_STATUSES = ['scheduled', 'in_progress', 'completed', 'cancelled'];
@@ -62,14 +62,22 @@ export function profitOf(chargeMinor, partsMinor) {
   return { profit, margin };
 }
 
-/** Charge, parts cost and profit of a saved job, in minor units. */
+/**
+ * Money of a saved job, in minor units.
+ * charge: what the customer pays in all (service + parts prices). parts: what the parts cost you.
+ * partsPrice: what the customer pays for the parts (inside the charge). service = charge - partsPrice.
+ */
 export function jobMoney(job, currency) {
   const charge = toMinor(job.charge ?? 0, currency) ?? 0;
   const parts = toMinor(job.parts_cost ?? 0, currency) ?? 0;
-  return { charge, parts, ...profitOf(charge, parts) };
+  const partsPrice = toMinor(job.parts_price ?? 0, currency) ?? 0;
+  // Cost of the parts that have a price (parts with no price are inside the service charge).
+  const partsSoldCost = toMinor(job.parts_sold_cost ?? 0, currency) ?? 0;
+  return { charge, parts, partsPrice, partsSoldCost, service: charge - partsPrice, ...profitOf(charge, parts) };
 }
 
-export const emptyPart = () => ({ key: Math.random().toString(36).slice(2), name: '', quantity: '1', unitCost: '' });
+// partId: the part from the parts list ('' = typed by hand). unitPrice: what the customer pays for one ('' = in the service charge).
+export const emptyPart = () => ({ key: Math.random().toString(36).slice(2), partId: '', name: '', quantity: '1', unitCost: '', unitPrice: '' });
 
 /**
  * schedule (optional): { scheduledOn, startTime, technicianId, duration } from the dispatch calendar.
@@ -93,9 +101,13 @@ export function emptyJobForm(today, schedule = {}) {
   };
 }
 
-/** A saved job (with its parts) as form values. */
+/**
+ * A saved job (with its parts) as form values.
+ * The form's "charge" is the service charge: the job's charge minus what the customer pays for parts.
+ */
 export function jobToForm(job, parts, currency) {
   const money = (v) => (v === null || v === undefined ? '' : toDecimalString(toMinor(v, currency) ?? 0, currency));
+  const service = (toMinor(job.charge ?? 0, currency) ?? 0) - (toMinor(job.parts_price ?? 0, currency) ?? 0);
   return {
     source: job.source || '',
     service: job.service || '',
@@ -106,30 +118,48 @@ export function jobToForm(job, parts, currency) {
     startTime: parseTime(job.start_time) ?? '',
     duration: job.duration_min || DEFAULT_DURATION,
     doneOn: job.done_on || '',
-    charge: Number(job.charge) === 0 ? '' : money(job.charge),
+    charge: service <= 0 ? '' : toDecimalString(service, currency),
     notes: job.notes || '',
     parts: parts.map((p) => ({
       key: p.id,
+      partId: p.part_id || '',
       name: p.name,
       quantity: hundredthsToString(toHundredths(String(p.quantity)) ?? 100),
       unitCost: money(p.unit_cost),
+      unitPrice: money(p.unit_price),
     })),
   };
 }
 
-/** Totals while typing (empty or invalid lines count as 0). */
-export function formTotals(form, currency) {
+const typedMinor = (v, currency) => {
+  if (!String(v ?? '').trim()) return 0;
+  const m = toMinor(v, currency);
+  return m !== null && m >= 0 ? m : 0;
+};
+
+/**
+ * Totals while typing (empty or invalid lines count as 0), in minor units.
+ * lines: cost of each part line. priceLines: what the customer pays for each line.
+ * service: the service charge typed. charge = service + partsPrice (what the customer pays in all).
+ * fixedCharge (a job with an invoice): the charge is set by the invoice, so service = fixedCharge - partsPrice.
+ */
+export function formTotals(form, currency, { fixedCharge = null } = {}) {
   let parts = 0;
-  const lines = form.parts.map((p) => {
+  let partsPrice = 0;
+  const lines = [];
+  const priceLines = [];
+  for (const p of form.parts) {
     const h = toHundredths(p.quantity);
-    const unit = String(p.unitCost).trim() ? toMinor(p.unitCost, currency) : 0;
-    const total = h && unit !== null && unit >= 0 ? lineTotal(h, unit) : 0;
-    parts += total;
-    return total;
-  });
-  const chargeRaw = String(form.charge).trim() ? toMinor(form.charge, currency) : 0;
-  const charge = chargeRaw !== null && chargeRaw >= 0 ? chargeRaw : 0;
-  return { charge, parts, lines, ...profitOf(charge, parts) };
+    const cost = h ? lineTotal(h, typedMinor(p.unitCost, currency)) : 0;
+    const price = h ? lineTotal(h, typedMinor(p.unitPrice, currency)) : 0;
+    parts += cost;
+    partsPrice += price;
+    lines.push(cost);
+    priceLines.push(price);
+  }
+  const service = fixedCharge !== null ? fixedCharge - partsPrice : typedMinor(form.charge, currency);
+  const charge = fixedCharge !== null ? fixedCharge : service + partsPrice;
+  return { charge, service, parts, partsPrice, lines, priceLines, ...profitOf(charge, parts) };
 }
 
 const DATE_RE = /^\d{4}-\d{2}-\d{2}$/;
@@ -138,8 +168,11 @@ const MAX = (currency) => toMinor('99999999999', currency);
 /**
  * Check the job form. Returns { errors, partErrors } or { job, parts } ready for save_job.
  * staff: the technicians list (to check the chosen one still exists).
+ * The job's charge saved = service charge + what the customer pays for the parts.
+ * fixedCharge (a job with an invoice, minor units): the charge stays the invoice amount,
+ * so the parts' prices can't be more than it.
  */
-export function validateJob(form, currency, custom = [], staff = []) {
+export function validateJob(form, currency, custom = [], staff = [], { fixedCharge = null } = {}) {
   const errors = {};
   const partErrors = {};
   const own = (kind, v) => custom.some((o) => o.kind === kind && o.id === v);
@@ -158,12 +191,13 @@ export function validateJob(form, currency, custom = [], staff = []) {
   if (form.description.length > 2000) errors.description = 'errors.tooLong';
   if (form.notes.length > 2000) errors.notes = 'errors.tooLong';
 
-  let charge = 0;
-  if (String(form.charge).trim()) {
+  let service = 0;
+  if (fixedCharge === null && String(form.charge).trim()) {
     const c = toMinor(form.charge, currency);
     if (c === null || c < 0 || c > MAX(currency)) errors.charge = 'errors.invalidAmount';
-    else charge = c;
+    else service = c;
   }
+  let partsPrice = 0;
 
   const parts = [];
   form.parts.forEach((p, i) => {
@@ -181,9 +215,31 @@ export function validateJob(form, currency, custom = [], staff = []) {
       if (u === null || u < 0 || u > MAX(currency)) e.unitCost = 'errors.invalidAmount';
       else unit = u;
     }
+    let price = null;
+    if (String(p.unitPrice ?? '').trim()) {
+      const u = toMinor(p.unitPrice, currency);
+      if (u === null || u < 0 || u > MAX(currency)) e.unitPrice = 'errors.invalidAmount';
+      else price = u;
+    }
     if (Object.keys(e).length) partErrors[p.key] = e;
-    else parts.push({ name, quantity: hundredthsToString(h), unit_cost: toDecimalString(unit, currency) });
+    else {
+      const line = { name, quantity: hundredthsToString(h), unit_cost: toDecimalString(unit, currency) };
+      if (price !== null) {
+        line.unit_price = toDecimalString(price, currency);
+        partsPrice += lineTotal(h, price);
+      }
+      // A part picked from the parts list keeps its link, so it comes off that part's stock.
+      if (p.partId) line.part_id = p.partId;
+      parts.push(line);
+    }
   });
+
+  // What the customer pays in all: service + parts. With an invoice, the invoice amount.
+  let charge = service + partsPrice;
+  if (fixedCharge !== null) {
+    charge = fixedCharge;
+    if (partsPrice > fixedCharge) errors.charge = 'jobs.form.partsAboveInvoice';
+  } else if (!errors.charge && charge > MAX(currency)) errors.charge = 'errors.invalidAmount';
 
   if (Object.keys(errors).length || Object.keys(partErrors).length) return { errors, partErrors };
   return {
@@ -298,15 +354,6 @@ export function sortJobs(jobs, tab) {
   return list.sort((a, b) => (b.done_on || b.scheduled_on || '').localeCompare(a.done_on || a.scheduled_on || '') || b.number - a.number);
 }
 
-/** The company's month as "YYYY-MM-DD" first and last day. */
-export function monthDays(timeZone, now = new Date()) {
-  const today = todayKey(timeZone, now);
-  const month = today.slice(0, 7);
-  const { end } = monthRange(month, timeZone);
-  const next = todayKey(timeZone, end);
-  return { first: `${month}-01`, last: addDays(next, -1), today };
-}
-
 /**
  * A job that is Done, or was ever Done, is money in past reports, so it is kept as a record:
  * it can be changed to Cancelled but never deleted. The database enforces the same rule.
@@ -325,9 +372,12 @@ export function withStatus(job, status, today) {
   };
 }
 
-/** Numbers for the top of the Jobs page and the dashboard. Money counts completed jobs by their done day. */
-export function jobStats(jobs, { currency, timeZone, now = new Date() }) {
-  const { first, last, today } = monthDays(timeZone, now);
+/**
+ * Numbers for the top of the Jobs page and the dashboard. Money counts completed jobs by their done day.
+ * monthStart: the day the company's month starts (see lib/months.js).
+ */
+export function jobStats(jobs, { currency, timeZone, monthStart = 1, now = new Date() }) {
+  const { first, last, today } = companyMonth(timeZone, monthStart, now);
   const s = {
     count: Object.fromEntries(JOB_STATUSES.map((st) => [st, 0])),
     active: 0,
@@ -336,6 +386,8 @@ export function jobStats(jobs, { currency, timeZone, now = new Date() }) {
     completedThisMonth: 0,
     revenue: 0,
     parts: 0,
+    partsSales: 0,
+    partsSoldCost: 0,
     profit: 0,
     margin: null,
   };
@@ -351,6 +403,8 @@ export function jobStats(jobs, { currency, timeZone, now = new Date() }) {
       s.completedThisMonth += 1;
       s.revenue += m.charge;
       s.parts += m.parts;
+      s.partsSales += m.partsPrice;
+      s.partsSoldCost += m.partsSoldCost;
     }
   }
   const p = profitOf(s.revenue, s.parts);

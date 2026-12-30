@@ -1,4 +1,4 @@
-// Reading and saving for the dispatch calendar: technicians, the jobs of the days on screen,
+// Reading and saving for the dispatch calendar: the team, the jobs of the days on screen,
 // and moving a job. Security rules in the database decide who may do what.
 import { supabase } from './supabase.js';
 import { JOB_COLUMNS, findJob } from './jobsApi.js';
@@ -14,21 +14,33 @@ async function fetchAll(build) {
   }
 }
 
-const STAFF_COLUMNS = 'id, name, phone, phone_country, color, active, position, created_at';
+const BASE_COLUMNS = 'id, name, phone, phone_country, color, active, position, created_at';
+const ALL_COLUMNS = `${BASE_COLUMNS}, is_technician, job_title`;
+let staffColumns = ALL_COLUMNS; // the ones this database has
 
-// ---------- Technicians ----------
-export function fetchStaff(companyId) {
-  return fetchAll(() => supabase.from('staff').select(STAFF_COLUMNS).eq('company_id', companyId).order('position').order('id'));
+// ---------- The team: technicians, and office staff who are only on payroll ----------
+export async function fetchStaff(companyId) {
+  const read = (columns) => fetchAll(() => supabase.from('staff').select(columns).eq('company_id', companyId).order('position').order('id'));
+  try {
+    const rows = await read(ALL_COLUMNS);
+    staffColumns = ALL_COLUMNS;
+    return rows;
+  } catch (error) {
+    // The database step for payroll (12_payroll.sql) has not been run yet: everyone is a technician.
+    if (error?.code !== '42703') throw error;
+    staffColumns = BASE_COLUMNS;
+    return read(BASE_COLUMNS);
+  }
 }
 
 export async function createStaff(companyId, row) {
-  const { data, error } = await supabase.from('staff').insert({ ...row, company_id: companyId }).select(STAFF_COLUMNS).single();
+  const { data, error } = await supabase.from('staff').insert({ ...row, company_id: companyId }).select(staffColumns).single();
   if (error) throw error;
   return data;
 }
 
 export async function updateStaff(id, changes) {
-  const { data, error } = await supabase.from('staff').update(changes).eq('id', id).select(STAFF_COLUMNS).maybeSingle();
+  const { data, error } = await supabase.from('staff').update(changes).eq('id', id).select(staffColumns).maybeSingle();
   if (error) throw error;
   if (!data) {
     const refused = new Error('not_allowed');

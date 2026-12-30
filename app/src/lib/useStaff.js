@@ -1,10 +1,12 @@
-// The company's technicians, loaded once and shared by every screen (calendar, job form, job details).
-// Adding or renaming one shows straight away everywhere.
+// The company's team, loaded once and shared by every screen (calendar, job form, job details, payroll).
+// Adding or renaming someone shows straight away everywhere.
 import { useCallback, useEffect, useMemo, useSyncExternalStore } from 'react';
 import { useAuth } from '../auth/AuthProvider.jsx';
 import { createStaff, fetchStaff, updateStaff } from './dispatchApi.js';
+import { personalMap } from './memory.js';
+import { isTechnician, takesJobs } from './staff.js';
 
-const stores = new Map(); // company id -> { state, listeners, loading }
+const stores = personalMap(); // company id -> { state, listeners, loading }
 
 function storeFor(companyId) {
   if (!stores.has(companyId)) stores.set(companyId, { state: { items: null, error: null }, listeners: new Set(), loading: null });
@@ -30,6 +32,10 @@ function load(store, companyId) {
 
 const upsert = (list, row) => (list.some((s) => s.id === row.id) ? list.map((s) => (s.id === row.id ? row : s)) : [...list, row]);
 
+/**
+ * items: the whole team. technicians: without the office staff who are only on payroll.
+ * active: the technicians on the calendar now, in calendar order. byId finds anyone.
+ */
 export function useStaff() {
   const { company } = useAuth();
   const companyId = company.id;
@@ -52,7 +58,8 @@ export function useStaff() {
 
   const items = useMemo(() => state.items || [], [state.items]);
   const byId = useMemo(() => new Map(items.map((s) => [s.id, s])), [items]);
-  const active = useMemo(() => items.filter((s) => s.active).sort((a, b) => a.position - b.position || a.name.localeCompare(b.name)), [items]);
+  const technicians = useMemo(() => items.filter(isTechnician), [items]);
+  const active = useMemo(() => items.filter(takesJobs).sort((a, b) => a.position - b.position || a.name.localeCompare(b.name)), [items]);
 
   const add = useCallback(
     async (row) => {
@@ -72,7 +79,11 @@ export function useStaff() {
     [store],
   );
 
-  const reload = useCallback(() => load(store, companyId), [store, companyId]);
+  // Quietly fetch again. A read that is already on its way may be from before a change: wait for it, then read once more.
+  const reload = useCallback(async () => {
+    if (store.loading) await store.loading;
+    await load(store, companyId);
+  }, [store, companyId]);
 
   /** Resolves once the list is loaded (fails if it cannot be loaded). */
   const ensure = useCallback(async () => {
@@ -81,5 +92,5 @@ export function useStaff() {
     if (store.state.items === null) throw store.state.error || new Error('staff_not_loaded');
   }, [store, companyId]);
 
-  return { ready: state.items !== null, error: state.error, items, active, byId, add, update, reload, ensure };
+  return { ready: state.items !== null, error: state.error, items, technicians, active, byId, add, update, reload, ensure };
 }

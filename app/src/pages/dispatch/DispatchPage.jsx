@@ -33,7 +33,7 @@ import {
   weekendDays,
 } from '../../lib/dispatch.js';
 import { jobNumber, withStatus } from '../../lib/jobs.js';
-import { deleteJob, fetchCustomers, fetchJob, fetchJobParts, updateJob } from '../../lib/jobsApi.js';
+import { changeJobStatus, deleteJob, fetchCustomers, fetchJob, fetchJobParts } from '../../lib/jobsApi.js';
 import { fetchJobsBetween, fetchJobsToSchedule, moveJob } from '../../lib/dispatchApi.js';
 import { todayKey } from '../../lib/time.js';
 import { useCompanyOptions } from '../../lib/useCompanyOptions.js';
@@ -166,15 +166,14 @@ function BoardSkeleton({ view }) {
 
 export default function DispatchPage() {
   const { t, lang, dir } = useI18n();
-  const { company, role, timeZone } = useAuth();
+  const { company, can, isAdmin, timeZone } = useAuth();
   const toast = useToast();
   const navigate = useNavigate();
   const [params, setParams] = useSearchParams();
   const options = useCompanyOptions();
   const staff = useStaff();
   const isPhone = useMediaQuery(PHONE);
-  const canEdit = role === 'owner' || role === 'admin' || role === 'office';
-  const canDelete = role === 'owner' || role === 'admin';
+  const canEdit = can('jobs');
   const firstDay = weekStartDay(company.country);
   const weekend = weekendDays(company.country);
 
@@ -503,14 +502,21 @@ export default function DispatchPage() {
     if (job.status === status) return;
     mutations.current += 1;
     dispatch({ type: 'upsert', job: withStatus(job, status, today) });
-    try {
-      const saved = await updateJob(job.id, { status, done_on: null });
+    const show = (now) => {
       mutations.current += 1;
-      versions.current.set(saved.id, saved.updated_at);
-      dispatch({ type: 'upsert', job: saved });
+      versions.current.set(now.id, now.updated_at);
+      dispatch({ type: 'upsert', job: now });
+    };
+    try {
+      show(await changeJobStatus(job, status));
       toast.success(t('jobs.statusChanged', { number: jobNumber(job.number), status: t(`jobStatuses.${status}`) }));
     } catch (err) {
-      dispatch({ type: 'upsert', job });
+      if (err.code === 'job_changed') {
+        show(err.fresh);
+        toast.error(t('dispatch.changedByOther', { number: jobNumber(job.number) }), t(errorKey(err)));
+        return;
+      }
+      dispatch(err.code === 'record_gone' ? { type: 'remove', id: job.id } : { type: 'upsert', job });
       toast.error(t('toast.saveFailed'), t(errorKey(err)));
     }
   }
@@ -817,9 +823,7 @@ export default function DispatchPage() {
         open={detail.open && Boolean(detailJob)}
         job={detailJob}
         today={today}
-        canEdit={canEdit}
-        canDelete={canDelete}
-        showMoney={canEdit}
+        canDelete={isAdmin}
         onClose={() => setDetail((d) => ({ ...d, open: false }))}
         onStatus={changeStatus}
         onEdit={openEdit}
@@ -861,6 +865,11 @@ export default function DispatchPage() {
           today={today}
           onClose={() => setForm((f) => ({ ...f, open: false }))}
           onSaved={onSaved}
+          onNewer={(job) => {
+            mutations.current += 1;
+            versions.current.set(job.id, job.updated_at);
+            dispatch({ type: 'upsert', job });
+          }}
         />
       )}
 

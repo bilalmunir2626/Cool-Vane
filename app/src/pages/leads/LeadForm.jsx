@@ -6,6 +6,7 @@ import { useAuth } from '../../auth/AuthProvider.jsx';
 import { Alert } from '../../components/Ui.jsx';
 import { MoneyField, PhoneField, TextAreaField, TextField } from '../../components/Fields.jsx';
 import OptionChips from '../../components/OptionChips.jsx';
+import { ChangedAlert } from '../../components/RecordNotes.jsx';
 import { Button, Drawer, useToast } from '../../components/ui/index.js';
 import { checkPhone } from '../../lib/countries.js';
 import { errorKey } from '../../lib/authErrors.js';
@@ -14,7 +15,8 @@ import { useCompanyOptions } from '../../lib/useCompanyOptions.js';
 import { createLead, updateLead } from '../../lib/leadsApi.js';
 import { FollowUpPicker } from './LeadBits.jsx';
 
-export default function LeadForm({ open, lead, leads, today, onClose, onSaved, onOpenLead }) {
+/** onNewer(lead): someone else changed this lead while the form was open, and this is it now. */
+export default function LeadForm({ open, lead, leads, today, onClose, onSaved, onNewer, onOpenLead }) {
   const { t } = useI18n();
   const { company } = useAuth();
   const toast = useToast();
@@ -29,6 +31,7 @@ export default function LeadForm({ open, lead, leads, today, onClose, onSaved, o
   const [form, setForm] = useState(() => emptyLeadForm(company.country));
   const [errors, setErrors] = useState({});
   const [saving, setSaving] = useState(false);
+  const [newer, setNewer] = useState(null); // the version someone else saved while this was open
 
   // Fresh form every time the panel opens.
   const leadId = lead?.id;
@@ -38,6 +41,7 @@ export default function LeadForm({ open, lead, leads, today, onClose, onSaved, o
     setForm(current ? leadToForm(current, currency, company.country) : emptyLeadForm(company.country));
     setErrors({});
     setSaving(false);
+    setNewer(null);
   }, [open, leadId, currency, company.country]);
 
   const set = (key, value) => {
@@ -68,12 +72,15 @@ export default function LeadForm({ open, lead, leads, today, onClose, onSaved, o
     }
     setSaving(true);
     try {
-      const saved = isEdit ? await updateLead(lead.id, result.row) : await createLead(company.id, result.row);
+      const saved = isEdit ? await updateLead(newer || lead, result.row) : await createLead(company.id, result.row);
       toast.success(t(isEdit ? 'leads.updated' : 'leads.added'));
       onSaved(saved, !isEdit);
     } catch (err) {
       setSaving(false);
-      toast.error(t('toast.saveFailed'), t(errorKey(err)));
+      if (err.code === 'lead_changed') {
+        setNewer(err.fresh);
+        onNewer(err.fresh);
+      } else toast.error(t('toast.saveFailed'), t(errorKey(err)));
     }
   }
 
@@ -99,6 +106,7 @@ export default function LeadForm({ open, lead, leads, today, onClose, onSaved, o
       }
     >
       <form id={formId} className="form lead-form" onSubmit={submit} noValidate>
+        {newer && <ChangedAlert key={newer.updated_at} name={lead.name} />}
         <TextField
           label={t('leads.fields.name')}
           icon={UserRound}

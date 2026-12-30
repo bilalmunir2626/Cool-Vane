@@ -1,11 +1,14 @@
-// Lead sources and services: the built-in ones plus the company's own (e.g. "Facebook", "Duct cleaning").
+// Lead sources, services and expense categories: the built-in ones plus the company's own
+// (e.g. "Facebook", "Duct cleaning", "Staff housing").
 // Built-in ones are stored as a key ('whatsapp') and translated. The company's own are stored as their id,
 // so renaming one in Settings renames it everywhere.
+import { CATEGORIES } from './expenses.js';
 import { SERVICES, SOURCES } from './leads.js';
 
 export const OPTION_KINDS = {
   lead_source: { builtIn: SOURCES, group: 'sources' },
   service: { builtIn: SERVICES, group: 'services' },
+  expense_category: { builtIn: CATEGORIES, group: 'expenseCategories' },
 };
 export const MAX_OPTION_LABEL = 40;
 

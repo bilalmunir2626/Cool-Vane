@@ -1,15 +1,17 @@
 // "Technicians": add the people you send to jobs, pick their colour, take them off the calendar.
-// Nobody is ever deleted, so old jobs always keep the name of who did them.
-import { useState } from 'react';
-import { Pencil, Plus, UserRound, Users } from 'lucide-react';
+// Nobody is ever deleted here, so old jobs always keep the name of who did them.
+// Office staff who are only on payroll are not in this list, but they can be put on the calendar.
+import { useRef, useState } from 'react';
+import { CalendarPlus, Pencil, Plus, UserRound, Users } from 'lucide-react';
 import { useI18n } from '../../i18n/I18nProvider.jsx';
 import { useAuth } from '../../auth/AuthProvider.jsx';
 import { PhoneField, TextField } from '../../components/Fields.jsx';
 import { Button, Drawer, EmptyState, Skeleton, useToast } from '../../components/ui/index.js';
 import { errorKey } from '../../lib/authErrors.js';
 import { formatPhone } from '../../lib/countries.js';
-import { STAFF_COLORS, emptyStaffForm, sortStaff, staffToForm, validateStaff } from '../../lib/staff.js';
+import { STAFF_COLORS, emptyStaffForm, findSameName, isTechnician, sortStaff, staffToForm, takesJobs, validateStaff } from '../../lib/staff.js';
 import { useStaff } from '../../lib/useStaff.js';
+import { StillPaid, StillSignsIn } from '../team/TeamBits.jsx';
 import { TechAvatar } from './DispatchBits.jsx';
 
 function saveError(err) {
@@ -53,6 +55,21 @@ function StaffForm({ initial, editing = null, onDone, onCancel }) {
     setForm((f) => ({ ...f, [key]: v }));
     setErrors((e) => (e[key] ? { ...e, [key]: undefined } : e));
   };
+  // Typed the name of someone from the office: they are never added twice, only put on the calendar.
+  const same = !editing && errors.name === 'errors.duplicateName' ? findSameName(staff.items, form.name) : null;
+  const office = same && !isTechnician(same) ? same : null;
+
+  async function putOnCalendar() {
+    setBusy(true);
+    try {
+      const saved = await staff.update(office.id, { is_technician: true, active: true, color: form.color });
+      toast.success(t('staff.nowOnCalendar', { name: saved.name }));
+      onDone(saved);
+    } catch (err) {
+      setBusy(false);
+      toast.error(t('toast.saveFailed'), t(errorKey(err)));
+    }
+  }
 
   async function submit(e) {
     e.preventDefault();
@@ -85,10 +102,15 @@ function StaffForm({ initial, editing = null, onDone, onCancel }) {
         autoComplete="off"
         value={form.name}
         onChange={(e) => set('name', e.target.value)}
-        error={errors.name && t(errors.name)}
+        error={errors.name && t(office ? 'staff.inOffice' : errors.name, { name: office?.name })}
         data-autofocus
         autoFocus
       />
+      {office && (
+        <Button variant="secondary" size="sm" icon={CalendarPlus} onClick={putOnCalendar} loading={busy} className="staff-form__office">
+          {t('staff.putOnCalendar', { name: office.name })}
+        </Button>
+      )}
       <PhoneField
         label={t('leads.fields.phone')}
         extra={<span className="field__optional">{t('leads.fields.optional')}</span>}
@@ -135,6 +157,9 @@ function StaffRow({ person, canManage, onEdit }) {
       <span className="staff-row__text">
         <span className="cell-strong">{person.name}</span>
         <span className="staff-row__meta">{person.phone ? <bdi dir="ltr">{formatPhone(person.phone)}</bdi> : t('staff.noPhone')}</span>
+        {/* Easy to forget when someone leaves */}
+        {!person.active && <StillPaid staffId={person.id} className="staff-row__paid" />}
+        {!person.active && <StillSignsIn staffId={person.id} className="staff-row__paid" />}
       </span>
       {canManage && (
         <span className="staff-row__actions">
@@ -158,19 +183,25 @@ export default function StaffSheet({ open, onClose, canManage }) {
   const { company } = useAuth();
   const staff = useStaff();
   const [mode, setMode] = useState(null); // null | 'add' | person being edited
+  const boxRef = useRef(null);
 
-  const list = sortStaff(staff.items);
-  const active = list.filter((s) => s.active);
-  const off = list.filter((s) => !s.active);
+  const list = sortStaff(staff.technicians);
+  const active = list.filter(takesJobs);
+  const off = list.filter((s) => !takesJobs(s));
   const close = () => {
     setMode(null);
     onClose();
+  };
+  // The form goes away together with the button that was pressed: keep the keyboard in the panel (Escape closes it).
+  const closeForm = () => {
+    setMode(null);
+    boxRef.current?.closest('.sheet__panel')?.focus({ preventScroll: true });
   };
 
   const renderRow = (person) =>
     mode && mode !== 'add' && mode.id === person.id ? (
       <li key={person.id} className="staff-row staff-row--editing">
-        <StaffForm initial={staffToForm(person, company.country)} editing={person} onDone={() => setMode(null)} onCancel={() => setMode(null)} />
+        <StaffForm initial={staffToForm(person, company.country)} editing={person} onDone={closeForm} onCancel={closeForm} />
       </li>
     ) : (
       <StaffRow key={person.id} person={person} canManage={canManage} onEdit={setMode} />
@@ -178,11 +209,11 @@ export default function StaffSheet({ open, onClose, canManage }) {
 
   return (
     <Drawer open={open} onClose={close} title={t('staff.title')} description={t('staff.subtitle')}>
-      <div className="staff-sheet">
+      <div className="staff-sheet" ref={boxRef}>
         {canManage &&
           (mode === 'add' ? (
             <div className="staff-row staff-row--editing">
-              <StaffForm initial={emptyStaffForm(staff.items, company.country)} onDone={() => setMode(null)} onCancel={() => setMode(null)} />
+              <StaffForm initial={emptyStaffForm(staff.technicians, company.country)} onDone={closeForm} onCancel={closeForm} />
             </div>
           ) : (
             <Button variant="secondary" icon={Plus} onClick={() => setMode('add')} className="staff-sheet__add">

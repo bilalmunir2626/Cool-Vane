@@ -62,8 +62,11 @@ export function StatusPicker({ value, onChange, labelId, disabled = false }) {
   );
 }
 
-/** Charge − parts = profit, the way an accountant writes it. Amounts in minor units. */
-export function ProfitBox({ charge, parts, profit, margin, currency, lines = null }) {
+/**
+ * Charge − parts = profit, the way an accountant writes it. Amounts in minor units.
+ * breakdown (optional): { service, partsPrice } shows what the charge is made of.
+ */
+export function ProfitBox({ charge, parts, profit, margin, currency, lines = null, breakdown = null }) {
   const { t, lang } = useI18n();
   const money = (v) => <bdi>{formatMoney(v, currency, lang)}</bdi>;
   return (
@@ -72,6 +75,18 @@ export function ProfitBox({ charge, parts, profit, margin, currency, lines = nul
         <dt>{t('jobs.money.charge')}</dt>
         <dd className="num">{money(charge)}</dd>
       </div>
+      {breakdown && (
+        <>
+          <div className="ledger__row ledger__row--sub">
+            <dt>{t('jobs.money.service')}</dt>
+            <dd className={`num${breakdown.service < 0 ? ' num--neg' : ''}`}>{money(breakdown.service)}</dd>
+          </div>
+          <div className="ledger__row ledger__row--sub">
+            <dt>{t('jobs.money.partsPrice')}</dt>
+            <dd className="num">{money(breakdown.partsPrice)}</dd>
+          </div>
+        </>
+      )}
       <div className="ledger__row">
         <dt>{t('jobs.money.parts')}</dt>
         <dd className="num">

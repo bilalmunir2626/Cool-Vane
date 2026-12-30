@@ -25,12 +25,17 @@ function ToastItem({ toast, onDismiss }) {
   }, [onDismiss, toast.id]);
 
   const start = useCallback(() => {
+    clearTimeout(timer.current);
     startedAt.current = Date.now();
     timer.current = setTimeout(leave, remaining.current);
   }, [leave]);
+  // The mouse rests on the message: it waits. A message that has just appeared under the mouse
+  // (the Save button was there) has not started counting yet, so there is nothing to pause.
   const pause = () => {
+    if (!startedAt.current) return;
     clearTimeout(timer.current);
-    remaining.current -= Date.now() - startedAt.current;
+    remaining.current = Math.max(0, remaining.current - (Date.now() - startedAt.current));
+    startedAt.current = 0;
   };
 
   useEffect(() => {

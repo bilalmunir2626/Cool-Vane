@@ -5,7 +5,7 @@ import { useI18n } from '../../i18n/I18nProvider.jsx';
 import { PAGE_SIZES, pageButtons } from '../../lib/paging.js';
 import Button from './Button.jsx';
 
-/** paging: what usePaged() returns. Hidden while the list fits in the smallest page (10 rows). */
+/** paging: what usePaged() returns. Hidden while the list fits in the smallest page (10 rows). Without setSize, every page has the same size. */
 export default function Pagination({ paging, label }) {
   const { t } = useI18n();
   const { total, page, pageCount, size, grow, from, to, moreCount, goTo, setSize, loadMore } = paging;
@@ -62,16 +62,18 @@ export default function Pagination({ paging, label }) {
           </button>
         </div>
       )}
-      <label className="pager__size">
-        <span>{t('paging.rowsPerPage')}</span>
-        <select className="input pager__select" value={size} onChange={(e) => setSize(Number(e.target.value))}>
-          {PAGE_SIZES.map((n) => (
-            <option key={n} value={n}>
-              {n}
-            </option>
-          ))}
-        </select>
-      </label>
+      {setSize && (
+        <label className="pager__size">
+          <span>{t('paging.rowsPerPage')}</span>
+          <select className="input pager__select" value={size} onChange={(e) => setSize(Number(e.target.value))}>
+            {PAGE_SIZES.map((n) => (
+              <option key={n} value={n}>
+                {n}
+              </option>
+            ))}
+          </select>
+        </label>
+      )}
     </nav>
   );
 }

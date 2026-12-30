@@ -7,11 +7,12 @@ import { useAuth } from '../../auth/AuthProvider.jsx';
 import { Alert } from '../../components/Ui.jsx';
 import { DateField, MoneyField, PhoneField, TextAreaField, TextField } from '../../components/Fields.jsx';
 import OptionChips from '../../components/OptionChips.jsx';
+import { ChangedAlert } from '../../components/RecordNotes.jsx';
 import ScheduleFields from '../../components/ScheduleFields.jsx';
 import { Button, Drawer, Segmented, useToast } from '../../components/ui/index.js';
 import { checkPhone, formatPhone } from '../../lib/countries.js';
 import { errorKey } from '../../lib/authErrors.js';
-import { formatMoney } from '../../lib/money.js';
+import { formatMoney, toDecimalString, toMinor } from '../../lib/money.js';
 import { clashesWith } from '../../lib/dispatch.js';
 import { activeInvoice, invoiceNumber } from '../../lib/invoices.js';
 import {
@@ -22,6 +23,7 @@ import {
   findCustomerByPhone,
   formTotals,
   jobFormFromLead,
+  jobNumber,
   jobToForm,
   pickCustomers,
   validateCustomer,
@@ -30,7 +32,11 @@ import {
 import { saveJob } from '../../lib/jobsApi.js';
 import { useCompanyOptions } from '../../lib/useCompanyOptions.js';
 import { useStaff } from '../../lib/useStaff.js';
+import { useParts } from '../../lib/useParts.js';
+import { useUnitShort } from '../parts/PartBits.jsx';
+import { LinkedNote, PartNameInput } from '../parts/PartPicker.jsx';
 import { ProfitBox, StatusPicker } from './JobBits.jsx';
+import '../../styles/parts.css';
 
 export function CustomerCard({ customer, onChange }) {
   const { t } = useI18n();
@@ -104,10 +110,17 @@ export function CustomerSearch({ customers, onPick, error }) {
   );
 }
 
-/** Parts used on the job: name, how many, cost of one. Line totals update while typing. */
-function PartsEditor({ parts, lines, errors, currency, onChange }) {
+/**
+ * Parts used on the job: name, how many, what one costs you, and what the customer pays for one.
+ * Typing a name offers parts from the parts list: picking one fills its cost and price and links the line,
+ * so the part comes off stock when the job is Done. Line totals update while typing.
+ */
+function PartsEditor({ parts, totals, errors, currency, catalog, onChange }) {
   const { t, lang } = useI18n();
-  const update = (key, field, value) => onChange(parts.map((p) => (p.key === key ? { ...p, [field]: value } : p)));
+  const unitShort = useUnitShort();
+  const money = (v) => <bdi>{formatMoney(v, currency, lang)}</bdi>;
+  const asText = (v) => (v === null || v === undefined ? '' : toDecimalString(toMinor(v, currency) ?? 0, currency));
+  const update = (key, patch) => onChange(parts.map((p) => (p.key === key ? { ...p, ...patch } : p)));
   const remove = (key) => onChange(parts.filter((p) => p.key !== key));
   const add = () => {
     onChange([...parts, emptyPart()]);
@@ -127,26 +140,38 @@ function PartsEditor({ parts, lines, errors, currency, onChange }) {
         <ul className="parts">
           {parts.map((p, i) => {
             const e = errors[p.key] || {};
+            const linked = p.partId ? catalog.byId.get(p.partId) : null;
+            const cost = totals.lines[i] || 0;
+            const price = totals.priceLines[i] || 0;
+            const priced = String(p.unitPrice ?? '').trim() !== '';
             return (
-              <li key={p.key} className={`part-row${Object.keys(e).length ? ' field--error' : ''}`}>
-                <input
-                  className="input part-row__name"
-                  placeholder={t('jobs.form.partName')}
-                  aria-label={`${t('jobs.form.partName')} ${i + 1}`}
-                  aria-invalid={e.name ? 'true' : undefined}
-                  maxLength={120}
-                  value={p.name}
-                  onChange={(ev) => update(p.key, 'name', ev.target.value)}
-                />
+              <li key={p.key} className={`part-row part-row--priced${Object.keys(e).length ? ' field--error' : ''}`}>
+                <div className="part-row__name">
+                  <PartNameInput
+                    value={p.name}
+                    linked={Boolean(p.partId)}
+                    parts={catalog.active}
+                    currency={currency}
+                    placeholder={catalog.active.length ? t('parts.pick.placeholder') : t('jobs.form.partName')}
+                    aria-label={`${t('jobs.form.partName')} ${i + 1}`}
+                    aria-invalid={e.name ? 'true' : undefined}
+                    maxLength={120}
+                    // Changing the name of a picked part makes it a part typed by hand (not taken from stock).
+                    onChange={(name) => update(p.key, p.partId ? { name, partId: '' } : { name })}
+                    onPick={(part) =>
+                      update(p.key, { partId: part.id, name: part.name, unitCost: asText(part.unit_cost), unitPrice: part.sell_price === null ? p.unitPrice : asText(part.sell_price) })
+                    }
+                  />
+                </div>
                 <label className="part-row__qty">
-                  <span className="part-row__tag">{t('jobs.form.qty')}</span>
+                  <span className="part-row__tag">{linked ? `${t('jobs.form.qty')} · ${unitShort(linked.unit)}` : t('jobs.form.qty')}</span>
                   <input
                     className="input num"
                     inputMode="decimal"
                     dir="ltr"
                     aria-invalid={e.quantity ? 'true' : undefined}
                     value={p.quantity}
-                    onChange={(ev) => update(p.key, 'quantity', ev.target.value)}
+                    onChange={(ev) => update(p.key, { quantity: ev.target.value })}
                   />
                 </label>
                 <label className="part-row__cost">
@@ -158,17 +183,40 @@ function PartsEditor({ parts, lines, errors, currency, onChange }) {
                     placeholder="0"
                     aria-invalid={e.unitCost ? 'true' : undefined}
                     value={p.unitCost}
-                    onChange={(ev) => update(p.key, 'unitCost', ev.target.value)}
+                    onChange={(ev) => update(p.key, { unitCost: ev.target.value })}
                   />
                 </label>
-                <span className="part-row__total num" aria-label={t('jobs.form.lineTotal')}>
-                  <bdi>{formatMoney(lines[i] || 0, currency, lang)}</bdi>
-                </span>
+                <label className="part-row__price">
+                  <span className="part-row__tag">{t('jobs.form.unitPrice', { currency })}</span>
+                  <input
+                    className="input num"
+                    inputMode="decimal"
+                    dir="ltr"
+                    placeholder={t('jobs.form.pricePlaceholder')}
+                    aria-invalid={e.unitPrice ? 'true' : undefined}
+                    value={p.unitPrice ?? ''}
+                    onChange={(ev) => update(p.key, { unitPrice: ev.target.value })}
+                  />
+                </label>
                 <button type="button" className="icon-btn part-row__remove" onClick={() => remove(p.key)} aria-label={t('jobs.form.removePart')}>
                   <X size={17} aria-hidden="true" />
                 </button>
+                <p className="part-row__sum">
+                  <span>{t('jobs.form.lineCost')} {money(cost)}</span>
+                  {priced ? (
+                    <>
+                      <span>{t('jobs.form.linePrice')} {money(price)}</span>
+                      <span className={price - cost < 0 ? 'num--neg' : 'part-row__gain'}>
+                        {t('jobs.form.lineProfit')} {money(price - cost)}
+                      </span>
+                    </>
+                  ) : (
+                    <span className="muted">{t('jobs.form.inService')}</span>
+                  )}
+                </p>
+                {p.partId && <LinkedNote part={linked} currency={currency} />}
                 {Object.keys(e).length > 0 && (
-                  <p className="field__error part-row__error">{t(e.name || e.quantity || e.unitCost)}</p>
+                  <p className="field__error part-row__error">{t(e.name || e.quantity || e.unitCost || e.unitPrice)}</p>
                 )}
               </li>
             );
@@ -178,6 +226,7 @@ function PartsEditor({ parts, lines, errors, currency, onChange }) {
       <Button variant="secondary" size="sm" icon={Plus} onClick={add} className="parts__add">
         {t('jobs.form.addPart')}
       </Button>
+      {catalog.ready && catalog.active.length > 0 && parts.length === 0 && <p className="field__hint">{t('parts.pick.hint')}</p>}
     </div>
   );
 }
@@ -186,13 +235,15 @@ function PartsEditor({ parts, lines, errors, currency, onChange }) {
  * preset (new jobs only): { lead } to start from a lead, { customerId } for a known customer,
  * and/or { schedule: { scheduledOn, startTime, technicianId } } from a free slot on the calendar.
  * otherJobs: jobs already loaded, to warn when the technician is busy at that time.
+ * onNewer(job): someone else changed this job while the form was open, and this is how it is now.
  */
-export default function JobForm({ open, job, parts, preset, customers, today, onClose, onSaved, otherJobs = [] }) {
+export default function JobForm({ open, job, parts, preset, customers, today, onClose, onSaved, onNewer, otherJobs = [] }) {
   const { t } = useI18n();
   const { company } = useAuth();
   const toast = useToast();
   const options = useCompanyOptions();
   const staff = useStaff();
+  const catalog = useParts();
   const formId = useId();
   const statusLabelId = useId();
   const currency = company.currency;
@@ -212,17 +263,25 @@ export default function JobForm({ open, job, parts, preset, customers, today, on
   const [errors, setErrors] = useState({});
   const [partErrors, setPartErrors] = useState({});
   const [saving, setSaving] = useState(false);
+  const [newer, setNewer] = useState(null); // the version someone else saved while this was open
   const [foundByPhone, setFoundByPhone] = useState(false);
 
   const jobId = job?.id;
   const sched = preset?.schedule;
   const presetKey = preset ? `${preset.lead?.id || ''}|${preset.customerId || ''}|${sched ? `${sched.scheduledOn}|${sched.startTime ?? ''}|${sched.technicianId ?? ''}` : ''}` : '';
+  // Fresh stock numbers each time the form opens (jobs saved elsewhere change them).
+  const { reload: reloadCatalog } = catalog;
+  useEffect(() => {
+    if (open) reloadCatalog();
+  }, [open, reloadCatalog]);
+
   useEffect(() => {
     if (!open) return;
     const { job: j, parts: p, preset: pre, customers: list } = openedWith.current;
     setErrors({});
     setPartErrors({});
     setSaving(false);
+    setNewer(null);
     setFoundByPhone(false);
     setCustomerForm(emptyCustomerForm(company.country));
     if (j) {
@@ -266,7 +325,9 @@ export default function JobForm({ open, job, parts, preset, customers, today, on
     setForm((f) => ({ ...f, status, doneOn: status === 'completed' ? f.doneOn || today : '' }));
   };
 
-  const totals = useMemo(() => formTotals(form, currency), [form, currency]);
+  // A job with an invoice keeps the invoice amount as its charge: the parts' prices are part of it.
+  const fixedCharge = invoice ? toMinor(job.charge ?? 0, currency) ?? 0 : null;
+  const totals = useMemo(() => formTotals(form, currency, { fixedCharge }), [form, currency, fixedCharge]);
 
   // Technicians to choose from: the active ones, plus this job's own one if taken off the calendar.
   const techChoices = useMemo(() => {
@@ -306,7 +367,7 @@ export default function JobForm({ open, job, parts, preset, customers, today, on
   async function submit(e) {
     e.preventDefault();
     if (saving) return;
-    const result = validateJob(form, currency, options.items, staff.items);
+    const result = validateJob(form, currency, options.items, staff.items, { fixedCharge });
     const nextErrors = { ...(result.errors || {}) };
     let newCustomer = null;
     if (mode === 'new') {
@@ -327,17 +388,20 @@ export default function JobForm({ open, job, parts, preset, customers, today, on
     try {
       const saved = await saveJob({
         companyId: company.id,
-        jobId: isEdit ? job.id : null,
+        before: isEdit ? newer || job : null,
         customerId: mode === 'existing' ? customerId : null,
         newCustomer,
         job: { ...result.job, lead_id: !isEdit && preset?.lead ? preset.lead.id : null },
         parts: result.parts,
       });
-      toast.success(t(isEdit ? 'jobs.updated' : 'jobs.added', { number: `J-${String(saved.number).padStart(4, '0')}` }));
+      toast.success(t(isEdit ? 'jobs.updated' : 'jobs.added', { number: jobNumber(saved.number) }));
       onSaved(saved, !isEdit);
     } catch (err) {
       setSaving(false);
-      toast.error(t('toast.saveFailed'), t(errorKey(err)));
+      if (err.code === 'job_changed' && err.fresh) {
+        setNewer(err.fresh);
+        onNewer(err.fresh);
+      } else toast.error(t('toast.saveFailed'), t(errorKey(err)));
     }
   }
 
@@ -345,7 +409,7 @@ export default function JobForm({ open, job, parts, preset, customers, today, on
   const err = (key) => errors[key] && t(errors[key]);
 
   let description = t('jobs.form.addHint');
-  if (isEdit) description = `J-${String(job.number).padStart(4, '0')} · ${job.customer?.name || ''}`;
+  if (isEdit) description = `${jobNumber(job.number)} · ${job.customer?.name || ''}`;
   else if (preset?.lead) description = t('jobs.form.fromLead', { name: preset.lead.name });
 
   return (
@@ -368,6 +432,7 @@ export default function JobForm({ open, job, parts, preset, customers, today, on
       }
     >
       <form id={formId} className="form job-form" onSubmit={submit} noValidate>
+        {newer && <ChangedAlert key={newer.updated_at} name={jobNumber(job.number)} />}
         {invoice && <Alert kind="info">{t('jobs.form.invoicedAlert', { number: invoiceNo })}</Alert>}
         {/* ---------- Customer ---------- */}
         <section className="form-section">
@@ -536,25 +601,35 @@ export default function JobForm({ open, job, parts, preset, customers, today, on
         <section className="form-section">
           <h3 className="form-section__title">{t('jobs.form.money')}</h3>
           <MoneyField
-            label={t('jobs.form.charge')}
-            hint={invoice ? t('jobs.form.chargeFromInvoice', { number: invoiceNo }) : t('jobs.form.chargeHint')}
+            label={t('jobs.form.serviceCharge')}
+            hint={invoice ? t('jobs.form.chargeFromInvoice', { number: invoiceNo }) : t('jobs.form.serviceChargeHint')}
             currency={currency}
             disabled={Boolean(invoice)}
-            value={form.charge}
+            // With an invoice: what is left of the invoice amount after the parts' prices.
+            value={invoice ? toDecimalString(Math.max(totals.service, 0), currency) : form.charge}
             onChange={(e) => set('charge', e.target.value)}
             error={err('charge')}
           />
           <PartsEditor
             parts={form.parts}
-            lines={totals.lines}
+            totals={totals}
             errors={partErrors}
             currency={currency}
+            catalog={catalog}
             onChange={(next) => {
               setForm((f) => ({ ...f, parts: next }));
               setPartErrors({});
+              setErrors((x) => (x.charge === 'jobs.form.partsAboveInvoice' ? { ...x, charge: undefined } : x));
             }}
           />
-          <ProfitBox charge={totals.charge} parts={totals.parts} profit={totals.profit} margin={totals.margin} currency={currency} />
+          <ProfitBox
+            charge={totals.charge}
+            parts={totals.parts}
+            profit={totals.profit}
+            margin={totals.margin}
+            currency={currency}
+            breakdown={totals.partsPrice > 0 ? { service: totals.service, partsPrice: totals.partsPrice } : null}
+          />
           {form.status === 'completed' && totals.charge === 0 && (
             <p className="field__hint form-section__hint">{t('jobs.form.zeroChargeDone')}</p>
           )}

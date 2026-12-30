@@ -208,6 +208,15 @@ export function formatDateTime(date, tz, lang = 'en', options = { dateStyle: 'me
   return new Intl.DateTimeFormat(LOCALES[lang] || LOCALES.en, { timeZone: tz, ...options }).format(new Date(date));
 }
 
+/**
+ * A day with its time, "Fri 1 Jan, 11:38 PM" / "الجمعة، 1 يناير، 11:38 م": always the 12-hour clock, as people in the
+ * Gulf say it. day: how to write the day. Leave it out for the time alone.
+ */
+export function formatMoment(date, tz, lang = 'en', day = {}) {
+  const text = formatDateTime(date, tz, lang, { ...day, hour: 'numeric', minute: '2-digit', hourCycle: 'h12' });
+  return text.replace(/\s([ap]m|ص|م)$/, (_, half) => `\u00a0${half.toUpperCase()}`); // never "11:38" on one line and "PM" on the next
+}
+
 export function formatDate(date, tz, lang = 'en') {
   return formatDateTime(date, tz, lang, { dateStyle: 'medium' });
 }

@@ -1,0 +1,132 @@
+/* Parts: list, part details, stock pop-up, and the part picker used on jobs and invoices. */
+
+/* ---------- Picking a part while typing a line ---------- */
+.part-pick { position: relative; min-width: 0; }
+.part-pick .input { width: 100%; }
+/* The list floats in its own layer (position, width and height are set by useAnchoredLayer),
+   so nothing in the form can cover it or cut it off. */
+.part-suggest {
+  position: fixed; z-index: 95;
+  display: grid; align-content: start; gap: 2px; margin: 0; padding: 4px; list-style: none;
+  max-height: 264px; overflow-y: auto; overscroll-behavior: contain;
+  border: 1px solid var(--border); border-radius: 10px; background: #fff; box-shadow: var(--shadow-lg);
+  font-family: inherit; text-align: start;
+  animation: part-suggest-in var(--fast) var(--ease-out) both;
+}
+.part-suggest--above { animation-name: part-suggest-up; }
+@keyframes part-suggest-in {
+  from { opacity: 0; transform: translateY(-4px); }
+  to { opacity: 1; transform: none; }
+}
+@keyframes part-suggest-up {
+  from { opacity: 0; transform: translateY(4px); }
+  to { opacity: 1; transform: none; }
+}
+.part-suggest__item {
+  display: grid; gap: 2px; width: 100%; padding: 8px 10px; text-align: start;
+  border: 0; border-radius: 8px; background: transparent; font: inherit; color: var(--text);
+  cursor: pointer; -webkit-tap-highlight-color: transparent;
+  transition: background-color var(--fast);
+}
+.part-suggest__item:hover, .part-suggest__item.is-active { background: var(--primary-50); }
+.part-suggest__name { display: flex; align-items: center; gap: 6px; min-width: 0; font-size: 14px; }
+.part-suggest__name .cell-strong { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.part-suggest__icon { flex: none; color: var(--primary); }
+.part-suggest__code { flex: none; font-size: 12px; color: var(--muted); }
+.part-suggest__meta { display: flex; flex-wrap: wrap; gap: 4px 12px; padding-inline-start: 21px; font-size: 12.5px; color: var(--muted); }
+.part-suggest__stock.is-out { color: var(--danger); }
+
+/* ---------- Parts lines on a job: name | qty | cost | price | remove ---------- */
+.part-row.part-row--priced { grid-template-columns: minmax(0, 1fr) 66px 104px 104px 36px; }
+.part-row__price { display: grid; gap: 3px; }
+.part-row__name { min-width: 0; }
+.part-row__sum {
+  grid-column: 1 / -1; display: flex; flex-wrap: wrap; gap: 4px 14px; margin: 0;
+  font-size: 12.5px; color: var(--muted);
+}
+.part-row__sum .num--neg { color: var(--danger); font-weight: 600; }
+.part-row__gain { color: var(--success); font-weight: 600; }
+.part-row__linked {
+  grid-column: 1 / -1; display: flex; flex-wrap: wrap; align-items: center; gap: 4px; margin: -2px 0 0;
+  font-size: 12px; color: var(--primary);
+}
+.part-row__linked svg { flex: none; }
+.part-row__out { color: var(--danger); }
+.job-part-price { font-size: 13px; }
+
+@media (max-width: 640px) {
+  .part-row.part-row--priced {
+    grid-template-columns: repeat(3, minmax(0, 1fr)) 36px;
+    grid-template-areas: 'name name name remove' 'qty cost price price';
+  }
+  .part-row--priced .part-row__price { grid-area: price; }
+  .part-row--priced .part-row__sum, .part-row--priced .part-row__linked, .part-row--priced .part-row__error { grid-column: 1 / -1; }
+}
+
+/* Cost and profit of the parts on an invoice made without a job */
+.invoice-parts-note { margin-top: 6px; }
+.invoice-parts-note.is-neg { color: var(--danger); }
+
+/* ---------- Part form ---------- */
+.part-form-row { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 12px; align-items: start; }
+.part-switch-row {
+  display: flex; align-items: center; justify-content: space-between; gap: 14px;
+  padding: 12px 14px; border: 1px solid var(--border); border-radius: var(--radius-lg); background: var(--surface);
+}
+.part-switch-row__text { display: grid; gap: 2px; min-width: 0; }
+.part-switch-row__text .field__label { cursor: pointer; }
+@media (max-width: 480px) {
+  .part-form-row { grid-template-columns: 1fr; }
+}
+
+/* ---------- Stock pop-up ---------- */
+.stock-sheet__hint { margin: 0; }
+.stock-sheet__now {
+  display: flex; flex-wrap: wrap; justify-content: space-between; gap: 4px 12px;
+  padding: 10px 12px; border-radius: 10px; background: var(--surface); font-size: 14px; color: var(--text);
+}
+.stock-sheet__after { font-weight: 650; color: var(--ink); }
+.stock-sheet__after.is-neg { color: var(--danger); }
+.stock-sheet__check {
+  display: flex; align-items: flex-start; gap: 10px; padding: 10px 12px;
+  border: 1px solid var(--border); border-radius: 10px; cursor: pointer;
+}
+.stock-sheet__check input { flex: none; width: 18px; height: 18px; margin: 1px 0 0; accent-color: var(--primary); }
+.stock-sheet__check > span { display: grid; gap: 2px; }
+.stock-sheet__check-title { font-size: 14px; font-weight: 560; color: var(--ink); }
+
+/* ---------- Part details ---------- */
+.mini-stat__note { font-size: 12px; color: var(--success); }
+.mini-stat .badge { justify-self: start; }
+.ledger__hint { display: block; margin-top: 1px; font-size: 12px; color: var(--muted); }
+.part-short { display: flex; align-items: flex-start; gap: 8px; }
+.part-short svg { flex: none; margin-top: 2px; }
+.part-actions { display: flex; flex-wrap: wrap; gap: 8px; }
+.part-history { display: grid; gap: 6px; margin: 0; padding: 0; list-style: none; }
+.part-history__item { display: block; }
+.part-history__link {
+  display: flex; align-items: center; gap: 10px; width: 100%; padding: 10px 12px; text-align: start;
+  border: 1px solid var(--border); border-radius: 10px; background: #fff; font: inherit; color: var(--text);
+}
+button.part-history__link { cursor: pointer; -webkit-tap-highlight-color: transparent; transition: border-color var(--fast), background-color var(--fast), transform var(--fast) var(--ease-out); }
+button.part-history__link:hover { border-color: var(--border-strong); background: var(--surface); }
+button.part-history__link:active { transform: scale(0.985); }
+button.part-history__link:focus-visible { outline: 2px solid var(--primary); outline-offset: 2px; }
+.part-history__main { display: grid; gap: 2px; flex: 1; min-width: 0; }
+.part-history__title { font-size: 14px; font-weight: 560; color: var(--ink); overflow-wrap: anywhere; }
+.part-history__meta { font-size: 12.5px; color: var(--muted); overflow-wrap: anywhere; }
+.part-history__qty { flex: none; font-size: 14px; font-weight: 650; white-space: nowrap; }
+.part-history__qty.is-in { color: var(--success); }
+.part-history__qty.is-out { color: var(--ink); }
+.part-history__remove { flex: none; width: 30px; height: 30px; margin-inline-end: -4px; color: var(--muted); }
+.part-history__remove:hover { color: var(--danger); }
+
+/* ---------- Parts page ---------- */
+.part-cell { display: grid; gap: 2px; min-width: 0; }
+.part-cell__code { font-size: 12.5px; color: var(--muted); }
+.part-stock { display: inline-flex; flex-wrap: wrap; align-items: center; gap: 6px; }
+.part-stock__reserved { font-size: 12px; color: var(--muted); }
+
+/* Dashboard: money from parts */
+.parts-money__lead { margin: 0 0 6px; font-size: 13px; color: var(--muted); }
+.mini-stats .mini-stat { align-content: start; }

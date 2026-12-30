@@ -122,6 +122,11 @@
 .table td { height: 56px; padding: 8px 18px; border-bottom: 1px solid var(--border); color: var(--text); vertical-align: middle; }
 .table tr:last-child td { border-bottom: 0; }
 .table .is-end { text-align: end; }
+/* Not enough room for every column (see DataTable) */
+.table--tight th { white-space: normal; line-height: 1.3; }
+.table--tight th, .table--tight td { padding-inline: 9px; }
+.table--tight :is(th, td):first-child { padding-inline-start: 16px; }
+.table--tight :is(th, td):last-child { padding-inline-end: 16px; }
 .table--clickable tbody tr { cursor: pointer; transition: background-color var(--fast); }
 .table--clickable tbody tr:hover { background: #f9fbfd; }
 .table--clickable tbody tr:active { background: var(--primary-50); }
@@ -244,6 +249,9 @@
 }
 .sheet--modal.sheet--sm .sheet__foot { border-top: 0; padding-top: 18px; }
 .sheet--bottom .sheet__foot > .btn { flex: 1; height: 46px; }
+/* Phones: buttons never run off the edge. With 3 buttons, the delete/void one gets its own row below. */
+.sheet--bottom .sheet__foot { flex-wrap: wrap; }
+.sheet--bottom .sheet__foot:has(> .btn:nth-child(3)) > .lead-detail__delete { flex: 1 0 100%; order: 3; height: 40px; margin: 0; }
 
 /* ---------- Toasts ---------- */
 .toasts {
@@ -280,6 +288,11 @@
 }
 .toast__action:hover { background: rgba(255, 255, 255, 0.2); }
 .toast__action:active { transform: scale(0.95); }
+/* On computers: while a pop-up with buttons is open, messages sit above those buttons, never on them */
+@media (min-width: 861px) {
+  .toasts { transition: bottom var(--slow) var(--ease-sheet); }
+  body:has(.sheet.is-open .sheet__foot) .toasts { bottom: 100px; }
+}
 
 /* ---------- Menus ---------- */
 .menu { position: relative; display: inline-flex; }

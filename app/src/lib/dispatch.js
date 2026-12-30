@@ -6,6 +6,7 @@
 //   and clock, e.g. 20 Dec at 10:00 in Kuwait. They are never converted with the computer's
 //   time zone, so the board looks the same from Kuwait, London or Karachi.
 // * Times are kept as minutes after midnight (10:30 -> 630) while working with them.
+import { takesJobs } from './staff.js';
 import { addDays, zonedParts } from './time.js';
 
 // Same as ACTIVE_STATUSES in jobs.js (kept here so the two files do not import each other).
@@ -191,7 +192,7 @@ export function lanesFor(staff, jobs) {
   const used = new Set(jobs.map((j) => j.technician_id).filter(Boolean));
   const sorted = [...staff].sort((a, b) => a.position - b.position || a.name.localeCompare(b.name));
   const lanes = [{ id: UNASSIGNED, staff: null }];
-  for (const s of sorted) if (s.active || used.has(s.id)) lanes.push({ id: s.id, staff: s });
+  for (const s of sorted) if (takesJobs(s) || used.has(s.id)) lanes.push({ id: s.id, staff: s });
   // A job whose technician is not in the list (still loading, or just added elsewhere).
   for (const id of used) if (!lanes.some((l) => l.id === id)) lanes.push({ id, staff: null, unknown: true });
   return lanes;

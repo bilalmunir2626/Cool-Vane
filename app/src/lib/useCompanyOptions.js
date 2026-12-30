@@ -1,14 +1,15 @@
-// The company's own lead sources and services, loaded once and shared by every screen.
+// The company's own lead sources, services and expense categories, loaded once and shared by every screen.
 // Adding one in a form makes it appear straight away everywhere (list filter, board, Settings).
 import { useCallback, useEffect, useMemo, useSyncExternalStore } from 'react';
 import { useAuth } from '../auth/AuthProvider.jsx';
 import { useI18n } from '../i18n/I18nProvider.jsx';
 import en from '../i18n/en.js';
 import ar from '../i18n/ar.js';
+import { personalMap } from './memory.js';
 import { OPTION_KINDS, findSameLabel, optionChoices, tidyLabel } from './options.js';
 import { createOption, fetchOptions, updateOption } from './optionsApi.js';
 
-const stores = new Map(); // company id -> { state, listeners, loading }
+const stores = personalMap(); // company id -> { state, listeners, loading }
 
 function storeFor(companyId) {
   if (!stores.has(companyId)) stores.set(companyId, { state: { items: null, error: null }, listeners: new Set(), loading: null });
@@ -34,7 +35,7 @@ function load(store, companyId) {
 
 // Built-in names in both languages, so "واتساب" typed in English mode is still found as WhatsApp.
 const builtInNames = (group) => Object.fromEntries(Object.keys(en[group]).map((k) => [k, [en[group][k], ar[group][k]]]));
-const NAMES = { lead_source: builtInNames('sources'), service: builtInNames('services') };
+const NAMES = Object.fromEntries(Object.entries(OPTION_KINDS).map(([kind, { group }]) => [kind, builtInNames(group)]));
 
 export function useCompanyOptions() {
   const { t } = useI18n();

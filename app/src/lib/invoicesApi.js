@@ -1,7 +1,8 @@
 // Reading and saving invoices and payments in Supabase. Security rules in the database decide who may do what:
 // invoices are only written by the save_invoice and void_invoice functions, which check everything first.
-import { supabase } from './supabase.js';
 import { logoPath } from './logo.js';
+import { refusal } from './saveIfSame.js';
+import { supabase } from './supabase.js';
 
 const PAGE = 1000; // Supabase sends at most 1000 rows per request, so larger lists are read in pages.
 
@@ -17,12 +18,13 @@ async function fetchAll(build) {
 
 // updated_at lets an edit notice when someone else changed the same invoice first (for example added a payment).
 export const INVOICE_COLUMNS =
-  'id, number, job_id, customer_id, status, issued_on, due_on, bill_name, bill_phone, bill_address, seller, subtotal, vat_rate, vat_amount, total, paid_amount, counts_in_profit, notes, void_reason, voided_at, created_at, updated_at, ' +
-  'job:jobs(id, number, service, description, done_on), customer:customers(id, name, phone, area), payments:invoice_payments(id, amount, paid_on, method, reference, created_at)';
+  'id, number, job_id, customer_id, status, issued_on, due_on, bill_name, bill_phone, bill_address, seller, subtotal, vat_rate, vat_amount, total, paid_amount, counts_in_profit, notes, void_reason, voided_at, created_at, created_by, updated_at, ' +
+  'job:jobs(id, number, service, description, done_on), customer:customers(id, name, phone, area), payments:invoice_payments(id, amount, paid_on, method, reference, created_at, created_by)';
 
-// Done jobs, with their invoices, to find the ones still waiting for an invoice.
+// Done jobs, with their invoices, to find the ones still waiting for an invoice. The Dashboard also works out
+// the profit of every month from their charge and parts.
 const DONE_JOB_COLUMNS =
-  'id, number, customer_id, service, description, status, done_on, charge, customer:customers(id, name, phone, area, address), invoices(id, number, status)';
+  'id, number, customer_id, service, description, status, done_on, charge, parts_cost, parts_price, parts_sold_cost, customer:customers(id, name, phone, area, address), invoices:job_invoices';
 
 const SETTINGS_COLUMNS = 'id, name, vat_rate, vat_number, invoice_address, invoice_phone, invoice_email, payment_days, invoice_footer, invoice_logo';
 const LOGO_BUCKET = 'company-logos';
@@ -51,7 +53,7 @@ export async function findInvoice(id) {
 export async function fetchInvoiceLines(invoiceId) {
   const { data, error } = await supabase
     .from('invoice_lines')
-    .select('id, description, quantity, unit_price, line_total, position')
+    .select('id, description, quantity, unit_price, line_total, position, part_id, unit_cost')
     .eq('invoice_id', invoiceId)
     .order('position');
   if (error) throw error;
@@ -106,11 +108,7 @@ export async function addPayment(invoiceId, row) {
 export async function deletePayment(invoiceId, paymentId) {
   const { data, error } = await supabase.from('invoice_payments').delete().eq('id', paymentId).select('id');
   if (error) throw error;
-  if (!data || data.length === 0) {
-    const refused = new Error('not_allowed');
-    refused.code = 'not_allowed';
-    throw refused;
-  }
+  if (!data || data.length === 0) throw refusal('not_allowed');
   return fetchInvoice(invoiceId);
 }
 
@@ -124,11 +122,7 @@ export async function fetchInvoiceSettings(companyId) {
 export async function saveInvoiceSettings(companyId, row) {
   const { data, error } = await supabase.from('companies').update(row).eq('id', companyId).select(SETTINGS_COLUMNS);
   if (error) throw error;
-  if (!data || data.length === 0) {
-    const refused = new Error('not_allowed');
-    refused.code = 'not_allowed';
-    throw refused;
-  }
+  if (!data || data.length === 0) throw refusal('not_allowed');
   return data[0];
 }
 
@@ -137,7 +131,7 @@ export function fetchInvoiceSummaries(companyId) {
   return fetchAll(() =>
     supabase
       .from('invoices')
-      .select('id, number, job_id, status, issued_on, due_on, subtotal, total, paid_amount, counts_in_profit, payments:invoice_payments(amount, paid_on)')
+      .select('id, number, job_id, status, issued_on, due_on, subtotal, total, paid_amount, counts_in_profit, parts_sales, parts_cost, payments:invoice_payments(amount, paid_on)')
       .eq('company_id', companyId)
       .order('number'),
   );

@@ -11,7 +11,7 @@ const PHONE = '(max-width: 640px)';
 const CLOSE_DISTANCE = 110; // px dragged down before the sheet closes
 const CLOSE_SPEED = 0.6; // px per ms: a quick flick also closes it
 
-function Sheet({ kind, open, onClose, title, description, children, footer, size = 'md', dismissable = true }) {
+function Sheet({ kind, open, onClose, title, description, children, footer, size = 'md', dismissable = true, className = '', labelledBy }) {
   const { t } = useI18n();
   const isPhone = useMediaQuery(PHONE);
   const { mounted, shown } = usePresence(open, 340);
@@ -57,14 +57,14 @@ function Sheet({ kind, open, onClose, title, description, children, footer, size
   const handlers = { onPointerDown, onPointerMove, onPointerUp, onPointerCancel: onPointerUp };
 
   return createPortal(
-    <div className={`sheet sheet--${variant} sheet--${size}${shown ? ' is-open' : ''}`}>
+    <div className={`sheet sheet--${variant} sheet--${size}${shown ? ' is-open' : ''}${className && ` ${className}`}`}>
       <div className="sheet__backdrop" onClick={close} aria-hidden="true" style={dragging ? { opacity: Math.max(0, 1 - drag / 400) } : undefined} />
       <div
         ref={panelRef}
         className={`sheet__panel${dragging ? ' is-dragging' : ''}`}
         role="dialog"
         aria-modal="true"
-        aria-labelledby={title ? titleId : undefined}
+        aria-labelledby={labelledBy ?? (title ? titleId : undefined)}
         aria-describedby={description ? descId : undefined}
         tabIndex={-1}
         style={dragging ? { transform: `translateY(${drag}px)` } : undefined}
@@ -108,13 +108,13 @@ export function Drawer(props) {
   return <Sheet kind="drawer" {...props} />;
 }
 
-/** Centred box for short tasks. size: sm | md | lg */
+/** Centred box for short tasks. size: sm | md | lg. Without a title, labelledBy is the id of the heading inside. */
 export function Modal(props) {
   return <Sheet kind="modal" {...props} />;
 }
 
-/** "Are you sure?" box. tone="danger" makes the confirm button red. */
-export function ConfirmDialog({ open, onClose, onConfirm, title, message, confirmLabel, tone = 'primary', loading = false }) {
+/** "Are you sure?" box. tone="danger" makes the confirm button red. children: more details under the message. */
+export function ConfirmDialog({ open, onClose, onConfirm, title, message, confirmLabel, tone = 'primary', loading = false, children }) {
   const { t } = useI18n();
   return (
     <Modal
@@ -134,6 +134,8 @@ export function ConfirmDialog({ open, onClose, onConfirm, title, message, confir
           </Button>
         </>
       }
-    />
+    >
+      {children}
+    </Modal>
   );
 }

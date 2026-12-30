@@ -113,6 +113,7 @@ export default function Setup() {
         <button className="btn btn--cta btn--block btn--lg" disabled={busy}>
           {busy ? t('auth.working') : t('setup.create')}
         </button>
+        <p className="auth-form__legal">{t('auth.invited')}</p>
       </form>
     </AuthLayout>
   );

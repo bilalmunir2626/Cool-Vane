@@ -9,7 +9,8 @@ import { Button, ConfirmDialog, DataTable, EmptyState, Modal, Pagination, Segmen
 import { errorKey } from '../../lib/authErrors.js';
 import { formatPhone } from '../../lib/countries.js';
 import { formatMoney } from '../../lib/money.js';
-import { monthRange, todayKey } from '../../lib/time.js';
+import { companyMonth } from '../../lib/months.js';
+import { dayRange } from '../../lib/time.js';
 import {
   CLOSED_STAGES,
   LOST_REASONS,
@@ -20,7 +21,7 @@ import {
   leadValue,
   sortLeads,
 } from '../../lib/leads.js';
-import { deleteLead, fetchLeads, updateLead } from '../../lib/leadsApi.js';
+import { changeLead, deleteLead, fetchLeads } from '../../lib/leadsApi.js';
 import { useCompanyOptions } from '../../lib/useCompanyOptions.js';
 import { usePaged } from '../../lib/usePaged.js';
 import { FollowUp, StageBadge, shortDate } from './LeadBits.jsx';
@@ -65,12 +66,10 @@ function StatsSkeleton() {
 
 export default function LeadsPage() {
   const { t, lang } = useI18n();
-  const { company, role, timeZone } = useAuth();
+  const { company, isAdmin, timeZone, monthStart } = useAuth();
   const toast = useToast();
   const options = useCompanyOptions();
   const currency = company.currency;
-  const canSee = role === 'owner' || role === 'admin' || role === 'office';
-  const canDelete = role === 'owner' || role === 'admin';
 
   const [leads, setLeads] = useState(null); // null = still loading
   const [loadError, setLoadError] = useState(null);
@@ -108,18 +107,17 @@ export default function LeadsPage() {
   );
 
   useEffect(() => {
-    if (canSee) load();
-  }, [canSee, load]);
+    load();
+  }, [load]);
 
   // Someone else in the company may have added leads: refresh when the person comes back.
   useEffect(() => {
-    if (!canSee) return undefined;
     const onVisible = () => {
       if (document.visibilityState === 'visible' && loadedAt.current && Date.now() - loadedAt.current > REFRESH_AFTER) load({ quiet: true });
     };
     document.addEventListener('visibilitychange', onVisible);
     return () => document.removeEventListener('visibilitychange', onVisible);
-  }, [canSee, load]);
+  }, [load]);
 
   useEffect(() => {
     localStorage.setItem(VIEW_KEY, view);
@@ -130,7 +128,6 @@ export default function LeadsPage() {
 
   // Keyboard shortcut: N adds a lead (when not typing somewhere).
   useEffect(() => {
-    if (!canSee) return undefined;
     const onKey = (e) => {
       if (e.key.toLowerCase() !== 'n' || e.metaKey || e.ctrlKey || e.altKey || anyPanelOpen) return;
       const el = document.activeElement;
@@ -140,10 +137,10 @@ export default function LeadsPage() {
     };
     window.addEventListener('keydown', onKey);
     return () => window.removeEventListener('keydown', onKey);
-  }, [canSee, anyPanelOpen, openAdd]);
+  }, [anyPanelOpen, openAdd]);
 
-  const today = todayKey(timeZone);
-  const stats = useMemo(() => (leads ? leadStats(leads, { currency, timeZone }) : null), [leads, currency, timeZone]);
+  const { first, today } = companyMonth(timeZone, monthStart);
+  const stats = useMemo(() => (leads ? leadStats(leads, { currency, timeZone, monthStart }) : null), [leads, currency, timeZone, monthStart]);
 
   const tabCounts = useMemo(() => {
     if (!stats) return {};
@@ -160,24 +157,29 @@ export default function LeadsPage() {
   // The board shows open leads plus those won or lost this month (older ones stay in the list).
   const boardRows = useMemo(() => {
     if (!leads) return [];
-    const { start } = monthRange(today.slice(0, 7), timeZone);
+    const { start } = dayRange(first, first, timeZone);
     const recent = (l) => !CLOSED_STAGES.includes(l.stage) || (l.closed_at && new Date(l.closed_at) >= start);
     return sortLeads(filterLeads(leads, { tab: 'all', source, query, today }).filter(recent), 'all');
-  }, [leads, source, query, today, timeZone]);
+  }, [leads, source, query, today, first, timeZone]);
 
   const replace = (row) => setLeads((list) => list.map((l) => (l.id === row.id ? row : l)));
   const detailLead = leads?.find((l) => l.id === detail.id) || null;
 
-  async function saveChanges(lead, changes, successMessage, optimistic) {
+  /** One tap: it shows at once. field: what must still be as it was on screen, or someone else was first. */
+  async function saveChanges(lead, changes, field, successMessage, optimistic) {
     replace(optimistic);
     try {
-      replace(await updateLead(lead.id, changes));
-      if (successMessage) toast.success(successMessage);
-      return true;
+      replace(await changeLead(lead, changes, field));
+      toast.success(successMessage);
     } catch (err) {
-      replace(lead);
+      if (err.code === 'lead_changed') {
+        replace(err.fresh);
+        toast.error(t('common.changedTitle', { name: lead.name }), t(errorKey(err)));
+        return;
+      }
+      if (err.code === 'record_gone') setLeads((list) => list.filter((l) => l.id !== lead.id));
+      else replace(lead);
       toast.error(t('toast.saveFailed'), t(errorKey(err)));
-      return false;
     }
   }
 
@@ -187,21 +189,21 @@ export default function LeadsPage() {
       setLostAsk({ open: true, lead, reason: '' });
       return;
     }
-    saveChanges(lead, { stage, lost_reason: null }, t('leads.moved', { stage: t(`stages.${stage}`) }), applyStageChange(lead, stage));
+    saveChanges(lead, { stage, lost_reason: null }, 'stage', t('leads.moved', { stage: t(`stages.${stage}`) }), applyStageChange(lead, stage));
   }
 
   function confirmLost() {
     const { lead, reason } = lostAsk;
     if (!lead || !reason) return;
     setLostAsk((s) => ({ ...s, open: false }));
-    saveChanges(lead, { stage: 'lost', lost_reason: reason }, t('leads.moved', { stage: t('stages.lost') }), applyStageChange(lead, 'lost', reason));
+    saveChanges(lead, { stage: 'lost', lost_reason: reason }, 'stage', t('leads.moved', { stage: t('stages.lost') }), applyStageChange(lead, 'lost', reason));
   }
 
   function setFollowUp(lead, date) {
     const value = date || null;
     if ((lead.follow_up_on || null) === value) return;
     const message = value ? t('leads.details.followUpSet', { date: shortDate(value, lang, today) }) : t('leads.details.followUpCleared');
-    saveChanges(lead, { follow_up_on: value }, message, { ...lead, follow_up_on: value });
+    saveChanges(lead, { follow_up_on: value }, 'follow_up_on', message, { ...lead, follow_up_on: value });
   }
 
   function onSaved(row, isNew) {
@@ -234,15 +236,6 @@ export default function LeadsPage() {
   }
 
   const openLead = (lead) => setDetail({ open: true, id: lead.id });
-
-  if (!canSee) {
-    return (
-      <>
-        <PageHeader title={t('nav.leads')} />
-        <EmptyState icon={UserPlus} title={t('leads.noAccess.title')} text={t('leads.noAccess.text')} />
-      </>
-    );
-  }
 
   // Source filter: every source, hidden ones too (old leads may still use them).
   const sourceFilterChoices = [
@@ -492,6 +485,7 @@ export default function LeadsPage() {
         today={today}
         onClose={() => setForm((f) => ({ ...f, open: false }))}
         onSaved={onSaved}
+        onNewer={replace}
         onOpenLead={(id) => {
           setForm((f) => ({ ...f, open: false }));
           setDetail({ open: true, id });
@@ -502,7 +496,7 @@ export default function LeadsPage() {
         open={detail.open && Boolean(detailLead)}
         lead={detailLead}
         today={today}
-        canDelete={canDelete}
+        canDelete={isAdmin}
         onClose={() => setDetail((d) => ({ ...d, open: false }))}
         onStage={moveStage}
         onFollowUp={setFollowUp}

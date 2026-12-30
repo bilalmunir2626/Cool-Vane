@@ -184,6 +184,7 @@ export default function Signup() {
           {busy ? t('auth.working') : t('auth.signUp')}
           {!busy && <ArrowRight size={18} className="flip-rtl" aria-hidden="true" />}
         </button>
+        <p className="auth-form__legal">{t('auth.invited')}</p>
       </form>
     </AuthLayout>
   );

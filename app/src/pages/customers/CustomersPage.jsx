@@ -26,15 +26,13 @@ const SORTS = ['name', 'recent', 'spent'];
 
 export default function CustomersPage() {
   const { t, lang } = useI18n();
-  const { company, role, timeZone } = useAuth();
+  const { company, can, isAdmin, timeZone } = useAuth();
   const toast = useToast();
   const navigate = useNavigate();
   const [params, setParams] = useSearchParams();
   const { ensure: ensureOptions } = useCompanyOptions();
   const currency = company.currency;
-  const canEdit = role === 'owner' || role === 'admin' || role === 'office';
-  const canDelete = role === 'owner' || role === 'admin';
-  const showMoney = canEdit;
+  const withJobs = can('jobs'); // without Jobs: no history, no totals, and no "New job"
 
   const [customers, setCustomers] = useState(null);
   const [jobs, setJobs] = useState([]);
@@ -54,7 +52,7 @@ export default function CustomersPage() {
         setLoadError(null);
       }
       try {
-        const [people, list] = await Promise.all([fetchCustomers(company.id), fetchJobSummaries(company.id), ensureOptions()]);
+        const [people, list] = await Promise.all([fetchCustomers(company.id), withJobs ? fetchJobSummaries(company.id) : [], ensureOptions()]);
         loadedAt.current = Date.now();
         setCustomers(people);
         setJobs(list);
@@ -63,7 +61,7 @@ export default function CustomersPage() {
         if (!quiet) setLoadError(errorKey(err));
       }
     },
-    [company.id, ensureOptions],
+    [company.id, withJobs, ensureOptions],
   );
 
   useEffect(() => {
@@ -89,7 +87,6 @@ export default function CustomersPage() {
   const openAdd = useCallback(() => setForm({ open: true, customer: null }), []);
   const anyPanelOpen = form.open || detail.open || deleteAsk.open;
   useEffect(() => {
-    if (!canEdit) return undefined;
     const onKey = (e) => {
       if (e.key.toLowerCase() !== 'n' || e.metaKey || e.ctrlKey || e.altKey || anyPanelOpen) return;
       const el = document.activeElement;
@@ -99,7 +96,7 @@ export default function CustomersPage() {
     };
     window.addEventListener('keydown', onKey);
     return () => window.removeEventListener('keydown', onKey);
-  }, [canEdit, anyPanelOpen, openAdd]);
+  }, [anyPanelOpen, openAdd]);
 
   const today = todayKey(timeZone);
   const totals = useMemo(() => customerTotals(jobs, currency), [jobs, currency]);
@@ -118,6 +115,8 @@ export default function CustomersPage() {
   const detailCustomer = customers?.find((c) => c.id === detail.id) || null;
   const detailJobs = useMemo(() => (detail.id ? jobs.filter((j) => j.customer_id === detail.id) : []), [jobs, detail.id]);
 
+  const replace = (row) => setCustomers((list) => list.map((c) => (c.id === row.id ? row : c)));
+
   function onSaved(row, isNew) {
     setForm((f) => ({ ...f, open: false }));
     if (isNew) {
@@ -126,7 +125,7 @@ export default function CustomersPage() {
       setQuery('');
       setDetail({ open: true, id: row.id });
     } else {
-      setCustomers((list) => list.map((c) => (c.id === row.id ? row : c)));
+      replace(row);
     }
   }
 
@@ -153,11 +152,9 @@ export default function CustomersPage() {
         title={t('customers.empty.title')}
         text={t('customers.empty.text')}
         action={
-          canEdit && (
-            <Button icon={Plus} onClick={openAdd}>
-              {t('customers.add')}
-            </Button>
-          )
+          <Button icon={Plus} onClick={openAdd}>
+            {t('customers.add')}
+          </Button>
         }
       />
     );
@@ -194,58 +191,57 @@ export default function CustomersPage() {
       ),
     },
     { key: 'area', header: t('leads.fields.area'), render: (c) => c.area || <span className="muted">—</span> },
-    {
-      key: 'jobs',
-      header: t('customers.columns.jobs'),
-      render: (c) => {
-        const s = totals.get(c.id);
-        if (!s) return <span className="muted">0</span>;
-        return (
-          <span className="num">
-            {s.jobs}
-            {s.open > 0 && <span className="muted"> · {t('customers.openJobs', { count: s.open })}</span>}
-          </span>
-        );
-      },
-    },
-    {
-      key: 'lastVisit',
-      header: t('customers.columns.lastVisit'),
-      hideOnPhone: true,
-      render: (c) => {
-        const last = totals.get(c.id)?.lastVisit;
-        return last ? shortDate(last, lang, today) : <span className="muted">—</span>;
-      },
-    },
   ];
-  if (showMoney) {
-    columns.push({
-      key: 'spent',
-      header: t('customers.columns.spent'),
-      align: 'end',
-      hideOnPhone: true,
-      render: (c) => <bdi>{formatMoney(totals.get(c.id)?.spent || 0, currency, lang)}</bdi>,
-    });
+  if (withJobs) {
+    columns.push(
+      {
+        key: 'jobs',
+        header: t('customers.columns.jobs'),
+        render: (c) => {
+          const s = totals.get(c.id);
+          if (!s) return <span className="muted">0</span>;
+          return (
+            <span className="num">
+              {s.jobs}
+              {s.open > 0 && <span className="muted"> · {t('customers.openJobs', { count: s.open })}</span>}
+            </span>
+          );
+        },
+      },
+      {
+        key: 'lastVisit',
+        header: t('customers.columns.lastVisit'),
+        hideOnPhone: true,
+        render: (c) => {
+          const last = totals.get(c.id)?.lastVisit;
+          return last ? shortDate(last, lang, today) : <span className="muted">—</span>;
+        },
+      },
+      {
+        key: 'spent',
+        header: t('customers.columns.spent'),
+        align: 'end',
+        hideOnPhone: true,
+        render: (c) => <bdi>{formatMoney(totals.get(c.id)?.spent || 0, currency, lang)}</bdi>,
+      },
+    );
   }
 
   return (
     <>
       <div className="leads-head">
-        <PageHeader title={t('nav.customers')} subtitle={t('customers.subtitle')}>
-          {canEdit && (
-            <Button variant="cta" icon={Plus} onClick={openAdd} title={t('customers.shortcut')} aria-keyshortcuts="n">
-              {t('customers.add')}
-            </Button>
-          )}
+        <PageHeader title={t('nav.customers')} subtitle={t(withJobs ? 'customers.subtitle' : 'customers.subtitleShort')}>
+          <Button variant="cta" icon={Plus} onClick={openAdd} title={t('customers.shortcut')} aria-keyshortcuts="n">
+            {t('customers.add')}
+          </Button>
         </PageHeader>
       </div>
-      {canEdit &&
-        createPortal(
-          <button type="button" className="fab" onClick={openAdd} aria-label={t('customers.add')}>
-            <Plus size={26} strokeWidth={2.2} aria-hidden="true" />
-          </button>,
-          document.body,
-        )}
+      {createPortal(
+        <button type="button" className="fab" onClick={openAdd} aria-label={t('customers.add')}>
+          <Plus size={26} strokeWidth={2.2} aria-hidden="true" />
+        </button>,
+        document.body,
+      )}
 
       {loadError ? (
         <EmptyState
@@ -264,13 +260,15 @@ export default function CustomersPage() {
             <div className="toolbar__search">
               <SearchField value={query} onChange={setQuery} placeholder={t('leads.searchPlaceholder')} />
             </div>
-            <select className="input leads-toolbar__source" value={sort} onChange={(e) => setSort(e.target.value)} aria-label={t('customers.sort.label')}>
-              {SORTS.filter((s) => showMoney || s !== 'spent').map((s) => (
-                <option key={s} value={s}>
-                  {t(`customers.sort.${s}`)}
-                </option>
-              ))}
-            </select>
+            {withJobs && (
+              <select className="input leads-toolbar__source" value={sort} onChange={(e) => setSort(e.target.value)} aria-label={t('customers.sort.label')}>
+                {SORTS.map((s) => (
+                  <option key={s} value={s}>
+                    {t(`customers.sort.${s}`)}
+                  </option>
+                ))}
+              </select>
+            )}
             {customers && customers.length > 0 && (
               <span className="toolbar__count muted">{t('customers.count', { count: customers.length })}</span>
             )}
@@ -290,19 +288,18 @@ export default function CustomersPage() {
         </>
       )}
 
-      {canEdit && (
-        <CustomerForm
-          open={form.open}
-          customer={form.customer}
-          customers={customers || []}
-          onClose={() => setForm((f) => ({ ...f, open: false }))}
-          onSaved={onSaved}
-          onOpenCustomer={(id) => {
-            setForm((f) => ({ ...f, open: false }));
-            setDetail({ open: true, id });
-          }}
-        />
-      )}
+      <CustomerForm
+        open={form.open}
+        customer={form.customer}
+        customers={customers || []}
+        onClose={() => setForm((f) => ({ ...f, open: false }))}
+        onSaved={onSaved}
+        onNewer={replace}
+        onOpenCustomer={(id) => {
+          setForm((f) => ({ ...f, open: false }));
+          setDetail({ open: true, id });
+        }}
+      />
 
       <CustomerDetails
         open={detail.open && Boolean(detailCustomer)}
@@ -310,9 +307,8 @@ export default function CustomersPage() {
         jobs={detailJobs}
         totals={detail.id ? totals.get(detail.id) : null}
         today={today}
-        canEdit={canEdit}
-        canDelete={canDelete}
-        showMoney={showMoney}
+        canDelete={isAdmin}
+        withJobs={withJobs}
         onClose={() => setDetail((d) => ({ ...d, open: false }))}
         onEdit={(customer) => {
           setDetail((d) => ({ ...d, open: false }));

@@ -10,8 +10,9 @@ import { DateField, PhoneField, TextAreaField, TextField } from '../../component
 import { Button, Drawer, Segmented, useToast } from '../../components/ui/index.js';
 import { checkPhone } from '../../lib/countries.js';
 import { errorKey } from '../../lib/authErrors.js';
-import { formatMoney, toMinor } from '../../lib/money.js';
-import { addDays, formatDateKey } from '../../lib/time.js';
+import { formatMoney, toDecimalString, toMinor } from '../../lib/money.js';
+import { monthOf } from '../../lib/months.js';
+import { addDays, formatMonth } from '../../lib/time.js';
 import { emptyCustomerForm, findCustomerByPhone, jobNumber, validateCustomer } from '../../lib/jobs.js';
 import {
   DUE_PRESETS,
@@ -21,6 +22,7 @@ import {
   defaultLineText,
   emptyInvoiceForm,
   emptyLine,
+  formPartsCost,
   formTotals,
   invoiceFormFromJob,
   invoiceNumber,
@@ -30,14 +32,23 @@ import {
   vatBasis,
 } from '../../lib/invoices.js';
 import { saveInvoice } from '../../lib/invoicesApi.js';
+import { fetchJobParts } from '../../lib/jobsApi.js';
+import { useParts } from '../../lib/useParts.js';
+import { LinkedNote, PartNameInput } from '../parts/PartPicker.jsx';
+import '../../styles/parts.css';
 import { useCompanyOptions } from '../../lib/useCompanyOptions.js';
 import { CustomerCard, CustomerSearch } from '../jobs/JobForm.jsx';
 import { InvoiceLedger, useDaysLabel } from './InvoiceBits.jsx';
 
-/** The invoice lines: what was done, how many, price of one. Line totals update while typing. */
-function LinesEditor({ lines, totals, errors, currency, onChange, error }) {
+/**
+ * The invoice lines: what was done, how many, price of one. Line totals update while typing.
+ * catalog (invoices without a job): typing a line offers parts from the parts list. A picked part
+ * leaves stock when the invoice is saved, and its cost comes off profit.
+ */
+function LinesEditor({ lines, totals, errors, currency, onChange, error, catalog = null }) {
   const { t, lang } = useI18n();
   const update = (key, field, value) => onChange(lines.map((l) => (l.key === key ? { ...l, [field]: value } : l)));
+  const patch = (key, changes) => onChange(lines.map((l) => (l.key === key ? { ...l, ...changes } : l)));
   const remove = (key) => onChange(lines.filter((l) => l.key !== key));
   const add = () => {
     onChange([...lines, emptyLine()]);
@@ -57,15 +68,41 @@ function LinesEditor({ lines, totals, errors, currency, onChange, error }) {
           const e = errors[l.key] || {};
           return (
             <li key={l.key} className={`part-row invoice-line${Object.keys(e).length ? ' field--error' : ''}`}>
-              <input
-                className="input part-row__name"
-                placeholder={t('invoices.form.linePlaceholder')}
-                aria-label={`${t('invoices.form.description')} ${i + 1}`}
-                aria-invalid={e.description ? 'true' : undefined}
-                maxLength={300}
-                value={l.description}
-                onChange={(ev) => update(l.key, 'description', ev.target.value)}
-              />
+              {catalog ? (
+                <div className="part-row__name">
+                  <PartNameInput
+                    value={l.description}
+                    linked={Boolean(l.partId)}
+                    parts={catalog.active}
+                    currency={currency}
+                    showPrice
+                    placeholder={catalog.active.length ? t('invoices.form.linePartPlaceholder') : t('invoices.form.linePlaceholder')}
+                    aria-label={`${t('invoices.form.description')} ${i + 1}`}
+                    aria-invalid={e.description ? 'true' : undefined}
+                    maxLength={300}
+                    // Changing the text of a picked part makes it a line typed by hand.
+                    onChange={(text) => patch(l.key, l.partId ? { description: text, partId: '', unitCost: null } : { description: text })}
+                    onPick={(part) =>
+                      patch(l.key, {
+                        partId: part.id,
+                        unitCost: null,
+                        description: part.name.slice(0, 300),
+                        unitPrice: part.sell_price === null || part.sell_price === undefined ? l.unitPrice : toDecimalString(toMinor(part.sell_price, currency) ?? 0, currency),
+                      })
+                    }
+                  />
+                </div>
+              ) : (
+                <input
+                  className="input part-row__name"
+                  placeholder={t('invoices.form.linePlaceholder')}
+                  aria-label={`${t('invoices.form.description')} ${i + 1}`}
+                  aria-invalid={e.description ? 'true' : undefined}
+                  maxLength={300}
+                  value={l.description}
+                  onChange={(ev) => update(l.key, 'description', ev.target.value)}
+                />
+              )}
               <label className="part-row__qty">
                 <span className="part-row__tag">{t('jobs.form.qty')}</span>
                 <input
@@ -101,6 +138,7 @@ function LinesEditor({ lines, totals, errors, currency, onChange, error }) {
               >
                 <X size={17} aria-hidden="true" />
               </button>
+              {catalog && l.partId && <LinkedNote part={catalog.byId.get(l.partId)} currency={currency} />}
               {Object.keys(e).length > 0 && <p className="field__error part-row__error">{t(e.description || e.quantity || e.unitPrice)}</p>}
             </li>
           );
@@ -156,13 +194,20 @@ function DuePicker({ issuedOn, value, onChange, error }) {
  */
 export default function InvoiceForm({ open, job, invoice, lines, settings, today, manual = false, customers = [], waitingJobs = [], onBillJob, onClose, onSaved, onConflict }) {
   const { t, lang } = useI18n();
-  const { company } = useAuth();
+  const { company, monthStart } = useAuth();
   const toast = useToast();
   const options = useCompanyOptions();
   const formId = useId();
   const currency = company.currency;
   const isEdit = Boolean(invoice);
   const isManual = !isEdit && !job && manual;
+  // Parts can be sold on invoices without a job (a job's invoice follows the job's own parts).
+  const sellsParts = isManual || (isEdit && !invoice?.job_id);
+  const catalog = useParts();
+  const { reload: reloadCatalog } = catalog;
+  useEffect(() => {
+    if (open && sellsParts) reloadCatalog();
+  }, [open, sellsParts, reloadCatalog]);
 
   const [form, setForm] = useState(null);
   // Manual invoices: a saved customer, or a new one added with the invoice.
@@ -173,6 +218,7 @@ export default function InvoiceForm({ open, job, invoice, lines, settings, today
   const [errors, setErrors] = useState({});
   const [lineErrors, setLineErrors] = useState({});
   const [saving, setSaving] = useState(false);
+  const linesTouched = useRef(false);
 
   // What the panel opened with (a background refresh must not wipe what is being typed).
   const openedWith = useRef({ job, invoice, lines, settings, customers });
@@ -201,12 +247,26 @@ export default function InvoiceForm({ open, job, invoice, lines, settings, today
       return;
     }
     const serviceLabel = j.service ? options.label('service', j.service) : null;
-    setForm(invoiceFormFromJob(j, { today, currency, paymentDays: s?.payment_days ?? 0, lineText: defaultLineText(j, serviceLabel, t) }));
+    const build = (parts) => invoiceFormFromJob(j, { today, currency, paymentDays: s?.payment_days ?? 0, lineText: defaultLineText(j, serviceLabel, t), parts });
+    setForm(build([]));
+    linesTouched.current = false;
+    // Parts the customer pays for get their own lines (the total stays the job's charge).
+    // Only filled in if nothing was typed yet.
+    let alive = true;
+    fetchJobParts(j.id)
+      .then((parts) => {
+        if (alive && !linesTouched.current && parts.some((p) => p.unit_price !== null && p.unit_price !== undefined)) setForm(build(parts));
+      })
+      .catch(() => {});
+    return () => {
+      alive = false;
+    };
   }, [open, key, currency, today, company.country]); // eslint-disable-line react-hooks/exhaustive-deps
 
   // New invoices use the company's VAT rate; an invoice keeps the rate it was made with.
   const basis = vatBasis((isEdit ? invoice?.vat_rate : settings?.vat_rate) ?? 0) ?? 0;
   const totals = useMemo(() => (form ? formTotals(form, currency, basis) : null), [form, currency, basis]);
+  const partsMoney = useMemo(() => (form && sellsParts ? formPartsCost(form, catalog.byId, currency) : null), [form, sellsParts, catalog.byId, currency]);
   const theJob = isEdit ? invoice?.job : job;
   const jobCharge = !theJob ? null : isEdit ? toMinor(invoice?.subtotal ?? 0, currency) : toMinor(job?.charge ?? 0, currency);
   const picked = isManual && mode === 'existing' && customerId ? customers.find((c) => c.id === customerId) || null : null;
@@ -221,6 +281,7 @@ export default function InvoiceForm({ open, job, invoice, lines, settings, today
   if (!form) return null;
 
   const set = (k, value) => {
+    linesTouched.current = true;
     setForm((f) => ({ ...f, [k]: value }));
     setErrors((e) => (e[k] ? { ...e, [k]: undefined } : e));
     if (k === 'billName' || k === 'billAddress') setBillTouched(true);
@@ -313,7 +374,7 @@ export default function InvoiceForm({ open, job, invoice, lines, settings, today
   const optional = <span className="field__optional">{t('leads.fields.optional')}</span>;
   const err = (k) => errors[k] && t(errors[k]);
   const chargeChanges = totals && jobCharge !== null && totals.subtotal > 0 && totals.subtotal !== jobCharge;
-  const doneMonth = theJob?.done_on ? formatDateKey(theJob.done_on, lang, { month: 'long', year: 'numeric' }) : null;
+  const doneMonth = theJob?.done_on ? formatMonth(monthOf(theJob.done_on, monthStart), lang) : null;
 
   return (
     <Drawer
@@ -454,7 +515,9 @@ export default function InvoiceForm({ open, job, invoice, lines, settings, today
             errors={lineErrors}
             currency={currency}
             error={err('lines')}
+            catalog={sellsParts ? catalog : null}
             onChange={(next) => {
+              linesTouched.current = true;
               setForm((f) => ({ ...f, lines: next }));
               setLineErrors({});
               setErrors((e) => ({ ...e, lines: undefined }));
@@ -467,6 +530,14 @@ export default function InvoiceForm({ open, job, invoice, lines, settings, today
                 from: formatMoney(jobCharge, currency, lang),
                 to: formatMoney(totals.subtotal, currency, lang),
                 month: doneMonth || '',
+              })}
+            </p>
+          )}
+          {partsMoney && partsMoney.cost + partsMoney.sales > 0 && (
+            <p className={`field__hint form-section__hint invoice-parts-note${partsMoney.profit < 0 ? ' is-neg' : ''}`}>
+              {t(form.countsInProfit === false ? 'invoices.form.partsNoteNoProfit' : 'invoices.form.partsNote', {
+                cost: formatMoney(partsMoney.cost, currency, lang),
+                profit: formatMoney(partsMoney.profit, currency, lang),
               })}
             </p>
           )}

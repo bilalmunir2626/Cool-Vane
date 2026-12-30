@@ -11,10 +11,11 @@
 /* Charge − parts = profit */
 .profit-box { padding: 4px 16px 10px; border: 1px solid var(--border); border-radius: var(--radius-lg); background: var(--surface); }
 .profit-box .ledger__row--total { border-top-width: 1px; }
-.profit-box__margin { margin-inline-start: 8px; font-size: 12.5px; font-weight: 500; color: var(--muted); }
-.ledger__row--sub { padding-block: 6px; padding-inline-start: 14px; font-size: 13.5px; color: var(--muted); border-bottom-style: dashed; }
-.ledger__row--sub dt { color: var(--muted); overflow-wrap: anywhere; }
-.ledger__row--sub dd { color: var(--muted); }
+.profit-box .ledger__row--total dt { display: flex; flex-wrap: wrap; align-items: baseline; gap: 0 8px; }
+.profit-box__margin { font-size: 12.5px; font-weight: 500; color: var(--muted); white-space: normal; }
+.ledger__row--sub { flex-wrap: wrap; row-gap: 0; padding-block: 6px; padding-inline-start: 14px; font-size: 13.5px; color: var(--muted); border-bottom-style: dashed; }
+.ledger__row--sub dt { flex: 1 1 7em; color: var(--muted); overflow-wrap: anywhere; }
+.ledger__row--sub dd { max-width: 100%; margin-inline-start: auto; white-space: normal; text-align: end; color: var(--muted); }
 
 /* Form sections */
 .job-form { gap: 26px; }
@@ -65,11 +66,11 @@
 .part-row__error { grid-column: 1 / -1; margin: 0; }
 .parts__add { justify-self: start; }
 
-/* One customer: small totals */
-.mini-stats { display: grid; grid-template-columns: repeat(auto-fit, minmax(110px, 1fr)); gap: 8px; }
-.mini-stat { display: grid; gap: 4px; padding: 12px 14px; border: 1px solid var(--border); border-radius: var(--radius-lg); background: var(--surface); }
+/* One customer: small totals. The cards share the row; one with a long amount takes the width it needs. */
+.mini-stats { display: flex; flex-wrap: wrap; gap: 8px; }
+.mini-stat { flex: 1 1 84px; display: grid; gap: 4px; padding: 12px 14px; border: 1px solid var(--border); border-radius: var(--radius-lg); background: var(--surface); }
 .mini-stat__label { font-size: 12.5px; color: var(--muted); }
-.mini-stat__value { font-size: 16px; font-weight: 650; color: var(--ink); }
+.mini-stat__value { font-size: 16px; font-weight: 650; color: var(--ink); overflow-wrap: anywhere; }
 
 .section-head { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
 
@@ -112,6 +113,13 @@
 }
 .panel__link { font-size: 13.5px; font-weight: 600; color: var(--primary); text-decoration: none; }
 .panel__link:hover { text-decoration: underline; }
+/* The dates under the month name, when the month does not start on the 1st */
+.dash-month { text-align: end; }
+.dash-month__span { display: block; font-size: 12.5px; }
+.ledger__link { color: inherit; text-decoration: none; }
+.ledger__link:hover { color: var(--primary); text-decoration: underline; }
+.dash-after { color: var(--text); }
+.dash-after + .panel__note { margin-top: 8px; }
 .dash-tiles { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; }
 .dash-tile {
   display: grid; gap: 4px; align-content: start; padding: 12px; border: 1px solid var(--border); border-radius: var(--radius-lg);
@@ -121,7 +129,8 @@
 .dash-tile:hover { border-color: var(--border-strong); }
 .dash-tile:active { transform: scale(0.97); }
 .dash-tile__label { font-size: 12.5px; color: var(--muted); }
-.dash-tile__value { font-size: 24px; font-weight: 680; line-height: 1.15; color: var(--ink); min-height: 28px; }
+.dash-tile { min-width: 0; container-type: inline-size; grid-template-columns: minmax(0, 1fr); }
+.dash-tile__value { font-size: clamp(14px, 11cqi, 24px); font-weight: 680; line-height: 1.15; color: var(--ink); min-height: 28px; overflow-wrap: anywhere; }
 .dash-tile__note { font-size: 12px; font-weight: 600; color: var(--danger); }
 .dash-tile--red .dash-tile__value { color: var(--danger); }
 .dash-tile--amber .dash-tile__value { color: #a15c07; }
@@ -146,5 +155,8 @@
 /* Invoice box in a Done job */
 .job-invoice { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 10px 14px; padding: 12px 14px; border: 1px solid var(--border); border-radius: var(--radius-lg); background: var(--surface); }
 .job-invoice__text { margin: 0; flex: 1 1 220px; font-size: 13.5px; color: var(--text); }
-.dash-tile--money .dash-tile__value { font-size: 18px; min-height: 28px; display: flex; align-items: center; overflow-wrap: anywhere; }
+/* Amounts are longer than counts: each tile takes the width its amount needs, on a new row if it has to */
+.dash-tiles--money { display: flex; flex-wrap: wrap; }
+.dash-tile--money { flex: 1 1 96px; min-width: auto; container-type: normal; grid-template-columns: auto; }
+.dash-tile--money .dash-tile__value { font-size: 18px; min-height: 28px; display: flex; align-items: center; }
 .dash-tile__note--muted { color: var(--muted); font-weight: 500; }

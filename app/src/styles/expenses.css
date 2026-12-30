@@ -1,0 +1,290 @@
+/* ---------- Expenses ---------- */
+
+/* The picture of a category */
+.exp-icon {
+  display: grid; place-items: center; flex: none; width: 38px; height: 38px;
+  border-radius: 11px; background: var(--primary-50); color: var(--primary);
+}
+.exp-title { display: flex; align-items: center; gap: 10px; min-width: 0; }
+.exp-title .exp-icon { width: 34px; height: 34px; border-radius: 10px; }
+.exp-title > span:last-child { min-width: 0; overflow-wrap: break-word; }
+
+/* A page of a wall calendar */
+.day-tile { display: block; flex: none; width: 60px; perspective: 320px; }
+.day-tile__page {
+  display: grid; justify-items: center; overflow: hidden; border: 1px solid var(--border); border-radius: 12px;
+  background: #fff; box-shadow: var(--shadow-sm); text-align: center; white-space: nowrap;
+}
+.day-tile__month { width: 100%; padding: 4px 2px; background: var(--primary); color: #fff; font-size: 11px; font-weight: 640; line-height: 1.25; }
+.day-tile__day { padding-top: 4px; font-size: 23px; font-weight: 700; line-height: 1.1; letter-spacing: -0.02em; font-variant-numeric: tabular-nums; color: var(--ink); }
+.day-tile__week { padding: 1px 2px 6px; font-size: 11px; line-height: 1.35; color: var(--muted); }
+/* Arabic letters are taller */
+html[lang='ar'] .day-tile__day { padding-top: 2px; line-height: 1.3; letter-spacing: 0; }
+.day-tile--big { width: 72px; }
+.day-tile--big .day-tile__month { padding-block: 5px; font-size: 12px; }
+.day-tile--big .day-tile__day { font-size: 29px; }
+.day-tile--big .day-tile__week { font-size: 12px; }
+/* Another date: the page turns over */
+.day-tile--big .day-tile__page { transform-origin: 50% 0; animation: exp-turn 420ms var(--ease-out) both; }
+@keyframes exp-turn { from { transform: rotateX(-82deg); opacity: 0.2; } to { transform: none; opacity: 1; } }
+
+/* ---------- The month in numbers ---------- */
+.exp-summary { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px; margin-bottom: 20px; }
+/* All categories are open: only their panel gets higher, the one next to it stays as it was */
+.exp-summary.is-open { align-items: start; }
+.exp-total { display: flex; flex-direction: column; min-width: 0; container-type: inline-size; }
+.exp-total__label { font-size: 13.5px; font-weight: 500; letter-spacing: 0; color: var(--muted); }
+/* The amount shrinks to fit, so a big one never spills out */
+.exp-total__value { margin-top: 4px; font-size: clamp(17px, 8.6cqi, 34px); font-weight: 700; line-height: 1.2; letter-spacing: -0.02em; color: var(--ink); }
+html[lang='ar'] .exp-total__value { letter-spacing: 0; font-size: clamp(16px, 7.6cqi, 32px); }
+.exp-total__line { display: flex; align-items: flex-start; gap: 7px; margin-top: 6px; font-size: 13.5px; line-height: 1.45; color: var(--text); }
+.exp-total__line svg { flex: none; margin-top: 1px; color: var(--muted); }
+.exp-total__line--more svg { color: #c2620a; }
+.exp-total__line--less svg { color: var(--success); }
+.exp-total__line--later svg { color: #b7791f; }
+
+/* The last months as columns. They take the height that is left next to the categories. */
+.exp-trend { flex: 1 0 134px; display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); margin-top: 16px; }
+.exp-trend__col {
+  position: relative; display: grid; grid-template-rows: minmax(0, 1fr) auto; gap: 7px; min-width: 0; padding: 6px 0 4px; border: 0; border-radius: 8px;
+  background: none; cursor: pointer; -webkit-tap-highlight-color: transparent;
+}
+.exp-trend__col:focus-visible { outline: 2px solid var(--primary); outline-offset: -1px; }
+.exp-trend__plot { position: relative; border-bottom: 1px solid var(--border-strong); }
+.exp-trend__bar {
+  position: absolute; bottom: 0; left: 0; right: 0; width: min(24px, 58%); height: calc(var(--part) * 100%); margin-inline: auto;
+  border-radius: 4px 4px 0 0; background: #c3cfdd; transform-origin: 50% 100%;
+  animation: exp-rise 560ms var(--ease-out) both; animation-delay: calc(var(--i) * 45ms);
+  transition: height 480ms var(--ease-out), background-color var(--base);
+}
+.exp-trend__col:hover .exp-trend__bar { background: #9fb3ca; }
+.exp-trend__col.is-on .exp-trend__bar { background: var(--primary); }
+.exp-trend__col:active .exp-trend__bar { opacity: 0.8; }
+.exp-trend__name { overflow: hidden; font-size: 12px; line-height: 1.4; text-align: center; white-space: nowrap; color: var(--muted); transition: color var(--base); }
+.exp-trend__col.is-on .exp-trend__name { font-weight: 640; color: var(--ink); }
+@keyframes exp-rise { from { transform: scaleY(0); } to { transform: none; } }
+
+/* The amount of a month: with the mouse or the keyboard. A tap opens the month, which shows it in big.
+   It has its own free space above the columns, so it never covers the lines above the chart. */
+.exp-trend__tip {
+  position: absolute; z-index: 3; bottom: calc(100% + 2px); inset-inline-start: 0; display: flex; align-items: baseline; gap: 9px; padding: 5px 11px;
+  border-radius: 8px; background: #0f1b2d; color: #fff; font-size: 13px; font-weight: 640; line-height: 1.5; text-align: start; white-space: nowrap;
+  pointer-events: none; opacity: 0; transform: translateY(5px); transition: opacity var(--fast), transform var(--base) var(--ease-out);
+}
+.exp-trend__tip > span { font-size: 12px; font-weight: 500; color: rgba(255, 255, 255, 0.72); }
+.exp-trend__col:nth-child(3) .exp-trend__tip, .exp-trend__col:nth-child(4) .exp-trend__tip { right: auto; left: 50%; transform: translate(-50%, 5px); }
+.exp-trend__col:nth-child(n + 5) .exp-trend__tip { inset-inline: auto 0; }
+.exp-trend__col:focus-visible .exp-trend__tip { opacity: 1; transform: none; }
+.exp-trend__col:is(:nth-child(3), :nth-child(4)):focus-visible .exp-trend__tip { transform: translate(-50%, 0); }
+@media (hover: hover) {
+  .exp-trend:not(.exp-trend--loading) { padding-top: 24px; }
+  .exp-trend__col:hover .exp-trend__tip { opacity: 1; transform: none; }
+  .exp-trend__col:is(:nth-child(3), :nth-child(4)):hover .exp-trend__tip { transform: translate(-50%, 0); }
+}
+.exp-trend--loading { align-items: end; justify-items: center; padding-bottom: 28px; }
+.exp-trend--loading .skeleton { width: min(24px, 58%) !important; }
+
+/* Where the money went. Tap a category to see only that one. */
+.exp-cats { display: grid; grid-template-columns: minmax(0, 1fr); align-content: start; }
+.exp-cats__none { margin-top: 10px; font-size: 14px; color: var(--muted); }
+.exp-cats__list { display: grid; grid-template-columns: minmax(0, 1fr); gap: 2px; margin: 8px -10px 0; padding: 0; list-style: none; }
+.exp-cat {
+  display: grid; grid-template-columns: auto minmax(0, 1fr); align-items: center; gap: 3px 12px; width: 100%; padding: 7px 10px; border: 0; border-radius: 10px;
+  background: none; text-align: start; cursor: pointer; -webkit-tap-highlight-color: transparent;
+  transition: background-color var(--fast), opacity var(--base);
+}
+.exp-cat:hover { background: var(--surface); }
+.exp-cat:active { background: var(--surface-2); }
+.exp-cat:focus-visible { outline: 2px solid var(--primary); outline-offset: -2px; }
+.exp-cat .exp-icon { grid-row: 1 / span 2; width: 34px; height: 34px; border-radius: 10px; }
+/* The amount goes on a line of its own when the name needs the room, so neither is ever split */
+.exp-cat__top { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: 0 12px; font-size: 14px; line-height: 1.4; color: var(--ink); }
+.exp-cat__name { min-width: 0; font-weight: 520; overflow-wrap: break-word; }
+.exp-cat__amount { margin-inline-start: auto; font-weight: 620; }
+.exp-cat__meter { display: flex; align-items: center; gap: 10px; }
+.exp-cat__track { flex: 1; height: 8px; overflow: hidden; background: var(--surface-2); border-start-end-radius: 4px; border-end-end-radius: 4px; }
+.exp-cat__bar {
+  display: block; width: calc(var(--part) * 100%); min-width: 3px; height: 100%; background: var(--primary);
+  border-start-end-radius: 4px; border-end-end-radius: 4px;
+  animation: exp-fill 640ms var(--ease-out) backwards; animation-delay: calc(60ms + var(--i) * 45ms);
+  transition: width 480ms var(--ease-out), background-color var(--base);
+}
+/* The same width for all, so every bar has the same scale */
+.exp-cat__share { flex: none; width: 36px; font-size: 12.5px; line-height: 1.4; color: var(--muted); text-align: right; }
+[dir='rtl'] .exp-cat__share { text-align: left; }
+.exp-cat.is-on { background: var(--primary-50); }
+.exp-cat.is-on .exp-icon { background: var(--primary); color: #fff; }
+.exp-cat.is-off .exp-cat__bar { background: #a9b9cc; }
+.exp-cat.is-off .exp-icon { background: var(--surface-2); color: var(--muted); }
+.exp-cat .exp-icon { transition: background-color var(--base), color var(--base); }
+@keyframes exp-fill { from { width: 0; min-width: 0; } }
+.exp-cats__more { margin-top: 10px; }
+.exp-cats__loading { display: flex; align-items: center; gap: 12px; margin-top: 16px; }
+
+/* ---------- Above the list ---------- */
+.exp-filter { width: auto; min-width: 180px; max-width: 100%; height: 40px; }
+.exp-found { margin-inline-start: auto; font-size: 13.5px; color: var(--muted); }
+.exp-found .num { font-weight: 640; color: var(--ink); }
+.exp-none { display: flex; flex-wrap: wrap; justify-content: center; gap: 8px; }
+
+/* ---------- The days of the month ---------- */
+/* Rows and days open and close in height, so nothing jumps */
+.exp-fold { display: grid; grid-template-rows: 1fr; }
+.exp-fold > * { min-width: 0; min-height: 0; }
+.exp-fold.is-fresh { animation: exp-open 420ms var(--ease-sheet); }
+.exp-fold.is-opening { animation: exp-open 360ms var(--ease-sheet); }
+.exp-fold.is-leaving { pointer-events: none; animation: exp-open 320ms var(--ease-sheet) reverse forwards; }
+.exp-fold.is-fresh > *, .exp-fold.is-opening > *, .exp-fold.is-leaving > * { overflow: hidden; }
+@keyframes exp-open { from { grid-template-rows: 0fr; opacity: 0; } to { grid-template-rows: 1fr; opacity: 1; } }
+
+.exp-list { animation: none; --from-x: 0px; --from-y: 8px; }
+/* A later month comes in from its own side, an earlier one from the other side */
+.exp-list--next { --from-x: 22px; --from-y: 0px; }
+.exp-list--prev { --from-x: -22px; --from-y: 0px; }
+[dir='rtl'] .exp-list--next { --from-x: -22px; }
+[dir='rtl'] .exp-list--prev { --from-x: 22px; }
+.exp-day {
+  display: grid; grid-template-columns: auto minmax(0, 1fr); grid-template-areas: 'tile head' 'tile rows'; grid-template-rows: auto 1fr;
+  gap: 8px 18px; padding-bottom: 22px;
+  animation: exp-day-in 380ms var(--ease-out) backwards; animation-delay: calc(var(--i, 0) * 40ms);
+}
+@keyframes exp-day-in { from { opacity: 0; transform: translate(var(--from-x), var(--from-y)); } }
+/* A day with many expenses: its date stays in sight while you scroll past them */
+.exp-day > .day-tile { grid-area: tile; position: sticky; top: calc(var(--topbar-h) + 14px); align-self: start; }
+.exp-day__head { grid-area: head; display: flex; align-items: center; gap: 4px 12px; min-height: 26px; padding-inline: 2px; font-size: 14.5px; letter-spacing: 0; line-height: 1.45; }
+.exp-day__text { display: flex; flex-wrap: wrap; align-items: center; gap: 2px 10px; min-width: 0; }
+.exp-day__name { font-weight: 640; }
+.exp-day__date { font-weight: 450; color: var(--muted); }
+.exp-day__sum { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: flex-end; gap: 0 12px; margin-inline-start: auto; }
+.exp-day__count { font-size: 13.5px; font-weight: 450; color: var(--muted); }
+.exp-day__total { font-weight: 640; }
+.exp-day__rows { grid-area: rows; margin: 0; padding: 0; overflow: hidden; list-style: none; background: #fff; border: 1px solid var(--border); border-radius: var(--radius-lg); }
+.exp-item + .exp-item { border-top: 1px solid var(--border); }
+/* A row that comes in later, with "Show all" for example, fades in */
+.exp-item > div { animation: exp-row-in 320ms var(--ease-out) backwards; }
+@keyframes exp-row-in { from { opacity: 0; } }
+.exp-row {
+  display: flex; align-items: center; gap: 13px; width: 100%; padding: 11px 16px; border: 0; background: none;
+  text-align: start; cursor: pointer; -webkit-tap-highlight-color: transparent; transition: background-color var(--fast);
+}
+button.exp-row:hover { background: #f9fbfd; }
+button.exp-row:active { background: var(--primary-50); }
+.exp-row:focus-visible { outline: 2px solid var(--primary); outline-offset: -2px; border-radius: 10px; }
+.exp-row__text { display: grid; grid-template-columns: minmax(0, 1fr); gap: 1px; flex: 1; min-width: 0; }
+.exp-row__top { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: 0 14px; line-height: 1.4; }
+.exp-row__title { min-width: 0; font-size: 15px; font-weight: 600; color: var(--ink); overflow-wrap: break-word; }
+/* What was written: two lines at most, the rest is in the details */
+.exp-row__more { display: -webkit-box; overflow: hidden; -webkit-box-orient: vertical; -webkit-line-clamp: 2; font-size: 13.5px; line-height: 1.45; color: var(--muted); overflow-wrap: anywhere; }
+.exp-row__amount { margin-inline-start: auto; font-size: 15px; font-weight: 640; color: var(--ink); }
+.exp-row__chev { flex: none; margin-inline: -4px; color: #a3afbf; transition: transform var(--base) var(--ease-out); }
+button.exp-row:hover .exp-row__chev { color: var(--primary); }
+.exp-item.is-fresh .exp-row { animation: fresh-row 2.4s var(--ease-out); }
+.exp-item.is-fresh .exp-icon { animation: exp-pop 520ms 140ms var(--ease-out) backwards; }
+@keyframes exp-pop { from { transform: scale(0.4); opacity: 0; } 60% { transform: scale(1.12); opacity: 1; } to { transform: none; } }
+/* As wide as the rows above it */
+.exp-list__more.btn { height: 44px; margin-inline-start: 78px; width: calc(100% - 78px); border-color: var(--border); border-radius: var(--radius-lg); font-size: 14px; }
+/* Not off the profit yet */
+.exp-day.is-later .day-tile__month { background: #8595a9; }
+.exp-day.is-later .exp-row__amount, .exp-day.is-later .exp-day__total { color: var(--muted); }
+
+/* ---------- Which month's profit ---------- */
+.exp-when {
+  display: flex; align-items: flex-start; gap: 9px; padding: 10px 12px; border-radius: 10px; font-size: 13.5px; line-height: 1.5;
+  background: var(--primary-50); color: var(--primary-700); animation: page-in var(--slow) var(--ease-out) both;
+}
+.exp-when svg { flex: none; margin-top: 1px; }
+.exp-when > span { min-width: 0; overflow-wrap: break-word; }
+.exp-when--past { background: #fff7e6; color: #8a4f06; }
+.exp-when--later { background: #f1f4f8; color: #475569; }
+html[lang='ar'] .exp-when svg { margin-top: 3px; }
+
+/* ---------- The form ---------- */
+.exp-form { gap: 20px; }
+/* Three buttons next to each other */
+.sheet__foot:has(> .exp-another) { flex-wrap: wrap; }
+.sheet__foot:has(> .exp-another) > .btn { padding-inline: 14px; }
+/* Phones: two buttons are enough. The × and a swipe down close the form. */
+.sheet--bottom .sheet__foot > .exp-cancel { display: none; }
+.sheet--bottom .sheet__foot > .exp-another { flex: 1 0 auto; }
+/* The amount comes first and big. A long one gets smaller, so all of it stays in sight. */
+.exp-amount { container-type: inline-size; }
+.exp-amount .input {
+  height: 62px; padding-inline-start: 16px; border-radius: 12px;
+  font-size: clamp(16px, calc((100cqi - 92px) / var(--chars) / 0.62), 28px); font-weight: 680; letter-spacing: -0.01em;
+}
+.exp-amount .input::placeholder { color: #b6c1cf; }
+.exp-amount .money-input__code { right: 16px; font-size: 15px; }
+
+.chip--icon { gap: 7px; padding-inline: 11px 14px; }
+.chip--icon svg { flex: none; color: var(--muted); transition: color var(--fast); }
+.chip--icon.is-on svg { color: var(--primary); animation: exp-chip 380ms var(--ease-out); }
+@keyframes exp-chip { 35% { transform: scale(1.32) rotate(-8deg); } }
+
+/* The question that only comes with Marketing slides open. The small inner space keeps focus lines whole. */
+.exp-reveal { display: grid; grid-template-rows: 1fr; margin: -4px; animation: exp-open 360ms var(--ease-sheet); }
+.exp-reveal > .field { min-height: 0; padding: 4px; overflow: hidden; }
+
+.exp-date { display: grid; grid-template-columns: auto minmax(0, 1fr); grid-template-rows: auto auto; gap: 10px 16px; align-items: start; }
+.exp-date > .day-tile { grid-row: 1 / span 2; }
+.exp-date > .exp-when { grid-column: 1 / -1; margin-top: 2px; }
+.exp-date .chip { height: 32px; padding-inline: 12px; font-size: 13.5px; }
+
+.exp-paid { display: grid; grid-template-columns: minmax(0, 1fr); gap: 8px; }
+.exp-paid__names { display: flex; flex-wrap: wrap; gap: 6px; animation: page-in var(--base) var(--ease-out) both; }
+.chip--name { max-width: 100%; height: 32px; padding: 0 12px; font-size: 13.5px; background: var(--surface); border-color: var(--border); }
+.chip--name > span { overflow: hidden; text-overflow: ellipsis; line-height: 1.6; }
+
+.exp-added {
+  display: flex; align-items: flex-start; gap: 9px; padding: 10px 12px; border-radius: 10px; font-size: 14px; line-height: 1.5;
+  background: var(--success-50); color: var(--success); animation: page-in var(--slow) var(--ease-out) both;
+}
+.exp-added svg { flex: none; margin-top: 1px; animation: exp-pop 520ms 80ms var(--ease-out) backwards; }
+.exp-added > span { min-width: 0; overflow-wrap: break-word; }
+
+/* ---------- One expense ---------- */
+.exp-hero { display: flex; align-items: center; gap: 16px; }
+.exp-hero__text { display: grid; gap: 2px; flex: 1; min-width: 0; container-type: inline-size; }
+.exp-hero__amount { font-size: clamp(16px, 9.4cqi, 30px); font-weight: 700; line-height: 1.25; letter-spacing: -0.02em; color: var(--ink); }
+html[lang='ar'] .exp-hero__amount { letter-spacing: 0; font-size: clamp(15px, 8.2cqi, 28px); }
+.exp-hero__date { font-size: 14px; color: var(--muted); }
+.exp-hero__when { display: grid; gap: 8px; margin-top: -6px; }
+.exp-hero__link { display: inline-flex; align-items: center; gap: 6px; justify-self: start; font-size: 14px; font-weight: 600; }
+.exp-facts { display: grid; margin: -8px 0 0; }
+.exp-facts > div { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 2px 16px; padding: 10px 0; border-bottom: 1px solid var(--border); font-size: 14.5px; }
+.exp-facts > div:last-child { border-bottom: 0; }
+.exp-facts dt { color: var(--muted); }
+.exp-facts dd { max-width: 100%; margin: 0; margin-inline-start: auto; color: var(--ink); text-align: end; overflow-wrap: anywhere; }
+
+/* ---------- Tablets and phones ---------- */
+@media (max-width: 960px) {
+  .exp-summary { grid-template-columns: minmax(0, 1fr); }
+}
+@media (max-width: 860px) {
+  .exp-filter { flex: 1 1 160px; }
+}
+@media (max-width: 640px) {
+  .exp-summary { gap: 12px; margin-bottom: 16px; }
+  .exp-found { flex-basis: 100%; margin-inline: 2px; }
+  /* The calendar page moves next to the name of the day, and the rows get the whole width */
+  .exp-day { grid-template-areas: 'tile head' 'rows rows'; gap: 9px 12px; }
+  .exp-day > .day-tile { position: static; width: 46px; }
+  .exp-day .day-tile__page { border-radius: 10px; }
+  .exp-day .day-tile__month { padding-block: 2px; font-size: 10px; }
+  .exp-day .day-tile__day { padding-block: 2px 3px; font-size: 18px; }
+  .exp-day .day-tile__week { display: none; }
+  .exp-day__head { align-self: center; flex-wrap: wrap; font-size: 14px; }
+  .exp-day__text { flex: 1 1 8em; display: grid; justify-items: start; gap: 1px; }
+  .exp-day__date { font-size: 13px; }
+  /* The amount next to the name of the day, and for how many expenses it is under it */
+  .exp-day__sum { display: grid; justify-items: end; gap: 1px; }
+  .exp-day__count { order: 1; font-size: 13px; }
+  .exp-row { gap: 11px; padding-inline: 13px; }
+  .exp-row__chev { display: none; }
+  .exp-list__more.btn { height: 46px; margin-inline-start: 0; width: 100%; }
+  .exp-row__amount { font-size: 14.5px; }
+}
+/* The smallest phones: the name of the month needs all the room it can get inside a panel */
+@media (max-width: 350px) {
+  .panel .month-nav__arrow { width: 34px; }
+  .panel .month-nav__select { padding-inline: 9px 26px; }
+}

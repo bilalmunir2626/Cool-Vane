@@ -2,10 +2,11 @@
 // The invoice can be in English, in Arabic, or in both at once, whatever language the app is in.
 import { useEffect, useMemo, useState } from 'react';
 import { Link, useParams, useSearchParams } from 'react-router-dom';
-import { ArrowLeft, MessageCircle, Printer } from 'lucide-react';
+import { ArrowLeft, MessageCircle } from 'lucide-react';
 import { translate, useI18n } from '../../i18n/I18nProvider.jsx';
 import { useAuth } from '../../auth/AuthProvider.jsx';
-import { Button, EmptyState, Segmented, Skeleton } from '../../components/ui/index.js';
+import PrintButton from '../../components/PrintButton.jsx';
+import { EmptyState, Segmented, Skeleton } from '../../components/ui/index.js';
 import { errorKey } from '../../lib/authErrors.js';
 import { formatPhone } from '../../lib/countries.js';
 import { toMinor } from '../../lib/money.js';
@@ -139,9 +140,7 @@ export default function InvoicePrint() {
               <span className="btn__label">{t('invoices.details.whatsapp')}</span>
             </a>
           )}
-          <Button icon={Printer} onClick={() => window.print()}>
-            {t('invoices.print.print')}
-          </Button>
+          <PrintButton />
         </div>
       )}
     </div>

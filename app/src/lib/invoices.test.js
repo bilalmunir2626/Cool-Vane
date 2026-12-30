@@ -10,6 +10,8 @@ import {
   formTotals,
   formatAmount,
   invoiceFormFromJob,
+  manualPartsMoney,
+  formPartsCost,
   invoiceMoney,
   invoiceNumber,
   invoiceStats,
@@ -127,7 +129,7 @@ describe('new invoice from a Done job', () => {
   it('a saved invoice turns back into the same form values', () => {
     const f = invoiceToForm(inv({ bill_address: 'Salmiya', notes: 'Thanks' }), [{ id: 'l1', description: 'Gas', quantity: 2.5, unit_price: 1.333 }], 'KWD');
     expect(f).toMatchObject({ billName: 'Ali Hassan', billAddress: 'Salmiya', issuedOn: '2026-12-10', dueOn: '2026-12-20', notes: 'Thanks' });
-    expect(f.lines[0]).toEqual({ key: 'l1', description: 'Gas', quantity: '2.5', unitPrice: '1.333' });
+    expect(f.lines[0]).toEqual({ key: 'l1', description: 'Gas', quantity: '2.5', unitPrice: '1.333', partId: '', unitCost: null });
   });
 });
 
@@ -361,5 +363,47 @@ describe('count in profit (invoices without a job)', () => {
     const g = { ...f };
     delete g.countsInProfit;
     expect('counts_in_profit' in validateInvoice(g, 'KWD', { today: '2026-12-20' }).invoice).toBe(false);
+  });
+});
+
+describe('parts on invoices (step 13)', () => {
+  it('a job invoice is split into service + priced parts when they add up', () => {
+    const j = { id: 'j', number: 3, charge: '120', customer: { name: 'Ali' } };
+    const parts = [
+      { name: 'Compressor', quantity: '1', unit_price: '100', price_total: '100' },
+      { name: 'Tape', quantity: '2', unit_price: null, price_total: '0' },
+    ];
+    const f = invoiceFormFromJob(j, { today: TODAY, currency: 'KWD', lineText: 'Repair', parts });
+    expect(f.lines.map((l) => [l.description, l.quantity, l.unitPrice, l.partId])).toEqual([
+      ['Repair', '1', '20.000', ''],
+      ['Compressor', '1', '100.000', ''],
+    ]);
+  });
+  it('no split when parts cost more than the charge, or nothing has a price', () => {
+    const j = { id: 'j', number: 3, charge: '50', customer: {} };
+    const over = invoiceFormFromJob(j, { today: TODAY, currency: 'KWD', lineText: 'Repair', parts: [{ name: 'X', quantity: '1', unit_price: '60', price_total: '60' }] });
+    expect(over.lines).toHaveLength(1);
+    expect(over.lines[0].unitPrice).toBe('50.000');
+    const none = invoiceFormFromJob(j, { today: TODAY, currency: 'KWD', lineText: 'Repair', parts: [{ name: 'X', quantity: '1', unit_price: null, price_total: '0' }] });
+    expect(none.lines).toHaveLength(1);
+  });
+  it('parts all priced: only part lines (no service line of 0)', () => {
+    const j = { id: 'j', number: 3, charge: '100', customer: {} };
+    const f = invoiceFormFromJob(j, { today: TODAY, currency: 'KWD', lineText: 'Repair', parts: [{ name: 'Compressor', quantity: '1', unit_price: '100', price_total: '100' }] });
+    expect(f.lines.map((l) => l.description)).toEqual(['Compressor']);
+  });
+  it('parts money of invoices without a job counts issued, in-profit ones of the month only', () => {
+    const inv = (o) => ({ job_id: null, status: 'issued', counts_in_profit: true, issued_on: '2026-12-05', parts_sales: '200', parts_cost: '100', ...o });
+    const list = [inv(), inv({ status: 'void' }), inv({ job_id: 'j' }), inv({ counts_in_profit: false }), inv({ issued_on: '2026-11-30' })];
+    expect(manualPartsMoney(list, { currency: 'KWD', first: '2026-12-01', last: '2026-12-31' })).toEqual({ sales: 200000, cost: 100000 });
+  });
+  it('cost and profit of parts while typing a manual invoice (a saved line keeps its cost)', () => {
+    const catalog = new Map([['p1', { id: 'p1', unit_cost: '50' }]]);
+    const f = { lines: [
+      { key: 'a', partId: 'p1', unitCost: null, quantity: '2', unitPrice: '100' },
+      { key: 'b', partId: 'p1', unitCost: '40', quantity: '1', unitPrice: '100' },
+      { key: 'c', partId: '', unitCost: null, quantity: '1', unitPrice: '5' },
+    ] };
+    expect(formPartsCost(f, catalog, 'KWD')).toEqual({ cost: 140000, sales: 300000, profit: 160000 });
   });
 });

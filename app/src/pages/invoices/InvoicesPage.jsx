@@ -9,8 +9,9 @@ import { SearchField } from '../../components/Fields.jsx';
 import { Button, ConfirmDialog, DataTable, EmptyState, Pagination, Skeleton, useToast } from '../../components/ui/index.js';
 import { errorKey } from '../../lib/authErrors.js';
 import { formatMoney, toMinor } from '../../lib/money.js';
-import { formatDateKey, todayKey } from '../../lib/time.js';
-import { jobNumber, matchesJob, monthDays } from '../../lib/jobs.js';
+import { companyMonth, monthText } from '../../lib/months.js';
+import { formatDateKey } from '../../lib/time.js';
+import { jobNumber, matchesJob } from '../../lib/jobs.js';
 import { fetchCustomers } from '../../lib/jobsApi.js';
 import {
   TABS,
@@ -74,15 +75,12 @@ function StatsSkeleton() {
 
 export default function InvoicesPage() {
   const { t, lang } = useI18n();
-  const { company, role, timeZone } = useAuth();
+  const { company, can, isAdmin, timeZone, monthStart } = useAuth();
   const toast = useToast();
   const navigate = useNavigate();
   const [params, setParams] = useSearchParams();
   const options = useCompanyOptions();
   const currency = company.currency;
-  // Invoices are for the office. Technicians can't see them (the database refuses too).
-  const canEdit = role === 'owner' || role === 'admin' || role === 'office';
-  const canManage = role === 'owner' || role === 'admin';
 
   const [invoices, setInvoices] = useState(null); // null = still loading
   const [doneJobs, setDoneJobs] = useState([]);
@@ -125,13 +123,12 @@ export default function InvoicesPage() {
 
   const [ready, setReady] = useState(false);
   useEffect(() => {
-    if (!canEdit) return;
     load().then((r) => {
       // Open on "To invoice" when Done jobs are waiting for their invoice.
       if (r && jobsToInvoice(r.jobs).length > 0) setTab('toInvoice');
       setReady(true);
     });
-  }, [load, canEdit]);
+  }, [load]);
 
   // Someone else may have changed invoices: refresh quietly when the person comes back to the tab.
   useEffect(() => {
@@ -200,8 +197,9 @@ export default function InvoicesPage() {
     else fetchJobForInvoice(jobId).then(start).catch((err) => toast.error(t('invoices.jobGone'), t(errorKey(err))));
   }, [ready, invoices, doneJobs, params, setParams, openNew, openManual, toast, t]);
 
-  const today = todayKey(timeZone);
-  const { first, last } = monthDays(timeZone);
+  const { month, first, last, today } = companyMonth(timeZone, monthStart);
+  // A normal month needs only its name; any other month shows its dates too.
+  const monthName = monthStart === 1 ? formatDateKey(first, lang, { month: 'long' }) : monthText(month, monthStart, lang);
   const stats = useMemo(() => (invoices ? invoiceStats(invoices, { currency, today, first, last }) : null), [invoices, currency, today, first, last]);
   const tabCounts = useMemo(() => {
     if (!stats) return {};
@@ -318,15 +316,6 @@ export default function InvoicesPage() {
     }
   }
 
-  if (!canEdit) {
-    return (
-      <>
-        <PageHeader title={t('nav.invoices')} />
-        <EmptyState icon={Receipt} title={t('invoices.officeOnlyTitle')} text={t('invoices.officeOnly')} />
-      </>
-    );
-  }
-
   const fmt = (v) => <bdi>{formatMoney(v, currency, lang)}</bdi>;
 
   let empty;
@@ -337,9 +326,15 @@ export default function InvoicesPage() {
         title={t('invoices.empty.title')}
         text={t('invoices.empty.text')}
         action={
-          <Button variant="secondary" onClick={() => navigate('/jobs')}>
-            {t('invoices.empty.openJobs')}
-          </Button>
+          can('jobs') ? (
+            <Button variant="secondary" onClick={() => navigate('/jobs')}>
+              {t('invoices.empty.openJobs')}
+            </Button>
+          ) : (
+            <Button icon={Plus} loading={opening} onClick={openManual}>
+              {t('invoices.add')}
+            </Button>
+          )
         }
       />
     );
@@ -477,7 +472,7 @@ export default function InvoicesPage() {
                 label={t('invoices.stats.collected')}
                 value={fmt(stats.collected)}
                 tone={stats.collected ? 'green' : undefined}
-                note={t('invoices.stats.collectedNote', { month: formatDateKey(first, lang, { month: 'long' }) })}
+                note={t('invoices.stats.collectedNote', { month: monthName })}
                 active={tab === 'paid'}
                 onClick={() => setTab('paid')}
               />
@@ -551,8 +546,7 @@ export default function InvoicesPage() {
         open={detail.open && Boolean(detailInvoice)}
         invoice={detailInvoice}
         today={today}
-        canEdit={canEdit}
-        canManage={canManage}
+        canManage={isAdmin}
         onClose={() => setDetail((d) => ({ ...d, open: false }))}
         onEdit={openEdit}
         onPay={(inv) => setPay({ open: true, id: inv.id })}
@@ -564,7 +558,7 @@ export default function InvoicesPage() {
 
       <PaymentSheet open={pay.open && Boolean(payInvoice)} invoice={payInvoice} today={today} onClose={() => setPay((p) => ({ ...p, open: false }))} onSave={savePayment} />
 
-      {canManage && <VoidSheet open={voidAsk.open && Boolean(voidInvoiceRow)} invoice={voidInvoiceRow} onClose={() => setVoidAsk((v) => ({ ...v, open: false }))} onConfirm={confirmVoid} />}
+      {isAdmin && <VoidSheet open={voidAsk.open && Boolean(voidInvoiceRow)} invoice={voidInvoiceRow} onClose={() => setVoidAsk((v) => ({ ...v, open: false }))} onConfirm={confirmVoid} />}
 
       <ConfirmDialog
         open={removeAsk.open}

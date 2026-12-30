@@ -34,15 +34,16 @@ export function DueLabel({ inv, state, today }) {
   return <span>{shortDate(inv.due_on, lang, today)}</span>;
 }
 
-/** "Card" is "KNET / card" in Kuwait and "mada / card" in Saudi Arabia, the way people say it there. */
+/** The name of a payment method in invoices.methods. A card is "KNET / card" in Kuwait and "mada / card" in Saudi Arabia, the way people say it there. */
+export function methodKey(method, country) {
+  if (method !== 'card') return method;
+  return { KW: 'cardKW', SA: 'cardSA' }[country] || 'card';
+}
+
 export function useMethodLabel() {
   const { t } = useI18n();
   const { company } = useAuth();
-  return (method) => {
-    if (method === 'card' && company?.country === 'KW') return t('invoices.methods.cardKW');
-    if (method === 'card' && company?.country === 'SA') return t('invoices.methods.cardSA');
-    return t(`invoices.methods.${method}`);
-  };
+  return (method) => t(`invoices.methods.${methodKey(method, company?.country)}`);
 }
 
 /** VAT rate as a plain number, e.g. "5" or "7.5" (the "%" is in the translation). */

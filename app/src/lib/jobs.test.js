@@ -18,7 +18,6 @@ import {
   jobToForm,
   lineTotal,
   matchesJob,
-  monthDays,
   profitOf,
   sortJobs,
   toHundredths,
@@ -205,10 +204,18 @@ describe('job lists', () => {
 });
 
 describe('monthly job numbers (company time zone)', () => {
-  it('knows the first and last day of the company month', () => {
-    // 22:00 UTC on 31 Dec is already 1 Jan in Kuwait.
-    expect(monthDays('Asia/Kuwait', new Date('2026-12-31T22:00:00Z'))).toEqual({ first: '2027-01-01', last: '2027-01-31', today: '2027-01-01' });
-    expect(monthDays('Asia/Kuwait', new Date('2028-02-10T08:00:00Z'))).toEqual({ first: '2028-02-01', last: '2028-02-29', today: '2028-02-10' });
+  it('counts from the day the company month starts', () => {
+    const jobs = ['2026-11-25', '2026-11-26', '2026-12-25', '2026-12-26'].map((done_on, i) => job({ status: 'completed', done_on, charge: 10 ** i }));
+    const revenue = (monthStart, now) => jobStats(jobs, { currency: 'SAR', timeZone: 'Asia/Riyadh', monthStart, now: new Date(now) }).revenue / 100;
+    // Start 26: December is 26 November to 25 December.
+    expect(revenue(26, '2026-12-22T09:00:00Z')).toBe(10 + 100);
+    expect(revenue(26, '2026-11-25T09:00:00Z')).toBe(1);
+    // The new month starts at midnight in the company's time zone (21:00 UTC the day before).
+    expect(revenue(26, '2026-12-25T20:59:00Z')).toBe(10 + 100);
+    expect(revenue(26, '2026-12-25T21:01:00Z')).toBe(1000);
+    // Start 1 (or not set): calendar months, as before.
+    expect(revenue(1, '2026-12-22T09:00:00Z')).toBe(100 + 1000);
+    expect(revenue(undefined, '2026-12-22T09:00:00Z')).toBe(100 + 1000);
   });
 
   it('counts revenue, parts and profit of jobs completed this month only', () => {
@@ -317,5 +324,47 @@ describe('customers and leads together', () => {
     const saved = validateJob({ ...f, charge: '25' }, 'KWD');
     expect(saved.job.source).toBe('instagram');
     expect(saved.job.charge).toBe('25.000');
+  });
+});
+
+describe('parts with a selling price (step 13)', () => {
+  it("Bilal's example: service 20 + part sold for 100 (cost 50) -> charge 120, profit 70", () => {
+    const f = form({ charge: '20', parts: [part({ partId: 'p1', name: 'Compressor', quantity: '1', unitCost: '50', unitPrice: '100' })] });
+    const tot = formTotals(f, 'KWD');
+    expect(tot).toMatchObject({ service: 20000, partsPrice: 100000, charge: 120000, parts: 50000, profit: 70000 });
+    const r = validateJob(f, 'KWD');
+    expect(r.job.charge).toBe('120.000');
+    expect(r.parts).toEqual([{ name: 'Compressor', quantity: '1', unit_cost: '50.000', unit_price: '100.000', part_id: 'p1' }]);
+  });
+  it('a part with no price is inside the service charge, and typed parts have no link', () => {
+    const r = validateJob(form({ charge: '30', parts: [part({ name: 'Tape', quantity: '2', unitCost: '0.5' })] }), 'KWD');
+    expect(r.job.charge).toBe('30.000');
+    expect(r.parts[0]).not.toHaveProperty('unit_price');
+    expect(r.parts[0]).not.toHaveProperty('part_id');
+  });
+  it('a bad price is refused', () => {
+    const bad = part({ name: 'X', quantity: '1', unitCost: '1', unitPrice: '-2' });
+    expect(validateJob(form({ parts: [bad] }), 'KWD').partErrors[bad.key].unitPrice).toBe('errors.invalidAmount');
+  });
+  it('an invoiced job keeps the invoice amount: parts priced above it are refused', () => {
+    const f = form({ charge: '999', parts: [part({ name: 'Compressor', quantity: '1', unitCost: '50', unitPrice: '100' })] });
+    expect(formTotals(f, 'KWD', { fixedCharge: 120000 })).toMatchObject({ charge: 120000, service: 20000 });
+    expect(validateJob(f, 'KWD', [], [], { fixedCharge: 120000 }).job.charge).toBe('120.000');
+    expect(validateJob(f, 'KWD', [], [], { fixedCharge: 80000 }).errors.charge).toBe('jobs.form.partsAboveInvoice');
+  });
+  it('a saved job opens with its service charge (charge minus parts prices)', () => {
+    const j = job({ charge: '120', parts_price: '100', status: 'completed', done_on: '2026-12-10' });
+    const f = jobToForm(j, [{ id: 'l', part_id: 'p1', name: 'Compressor', quantity: '1', unit_cost: '50', unit_price: '100' }], 'KWD');
+    expect(f.charge).toBe('20.000');
+    expect(f.parts[0]).toMatchObject({ partId: 'p1', unitCost: '50.000', unitPrice: '100.000' });
+    expect(jobToForm(job({ charge: '100', parts_price: '100' }), [], 'KWD').charge).toBe('');
+  });
+  it('job money and month numbers carry parts sold', () => {
+    expect(jobMoney(job({ charge: '120', parts_cost: '50', parts_price: '100', parts_sold_cost: '50' }), 'KWD')).toMatchObject({
+      charge: 120000, parts: 50000, partsPrice: 100000, partsSoldCost: 50000, service: 20000, profit: 70000,
+    });
+    const now = new Date('2026-12-15T09:00:00Z');
+    const s = jobStats([job({ status: 'completed', done_on: '2026-12-10', charge: '120', parts_cost: '50', parts_price: '100', parts_sold_cost: '50' })], { currency: 'KWD', timeZone: 'Asia/Kuwait', now });
+    expect(s).toMatchObject({ revenue: 120000, parts: 50000, partsSales: 100000, partsSoldCost: 50000, profit: 70000 });
   });
 });

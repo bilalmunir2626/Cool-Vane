@@ -1,26 +1,24 @@
-// Chips for a lead source or a service, with a "+" chip to add the company's own.
+// Chips for a lead source, a service or an expense category, with a "+" chip to add the company's own.
 // A new name is saved for the whole company and selected straight away.
 import { useEffect, useId, useRef, useState } from 'react';
 import { Check, Plus, X } from 'lucide-react';
 import { useI18n } from '../i18n/I18nProvider.jsx';
-import { useAuth } from '../auth/AuthProvider.jsx';
 import { useCompanyOptions } from '../lib/useCompanyOptions.js';
 import { MAX_OPTION_LABEL, checkOptionLabel } from '../lib/options.js';
 import { errorKey } from '../lib/authErrors.js';
 import { useToast } from './ui/index.js';
 
-const ADD_TEXT = { lead_source: 'options.addSource', service: 'options.addService' };
-const PLACEHOLDER = { lead_source: 'options.sourcePlaceholder', service: 'options.servicePlaceholder' };
+export const ADD_TEXT = { lead_source: 'options.addSource', service: 'options.addService', expense_category: 'options.addCategory' };
+export const PLACEHOLDER = { lead_source: 'options.sourcePlaceholder', service: 'options.servicePlaceholder', expense_category: 'options.categoryPlaceholder' };
 
-export default function OptionChips({ kind, label, value, onChange, error, hint, allowClear = false }) {
+/** iconOf: gives the icon for a value, for lists where every choice has one. */
+export default function OptionChips({ kind, label, value, onChange, error, hint, allowClear = false, iconOf = null }) {
   const { t } = useI18n();
-  const { role } = useAuth();
   const toast = useToast();
   const options = useCompanyOptions();
   const groupName = useId();
   const inputId = useId();
   const inputRef = useRef(null);
-  const canAdd = role === 'owner' || role === 'admin' || role === 'office';
 
   const [adding, setAdding] = useState(false);
   const [text, setText] = useState('');
@@ -78,23 +76,27 @@ export default function OptionChips({ kind, label, value, onChange, error, hint,
     <fieldset className={`field chips-field${error ? ' field--error' : ''}`}>
       <legend className="field__label">{label}</legend>
       <div className="chips">
-        {choices.map((o) => (
-          <label key={o.value} className={`chip${value === o.value ? ' is-on' : ''}`}>
-            <input
-              type="radio"
-              className="chip__input"
-              name={groupName}
-              value={o.value}
-              checked={value === o.value}
-              onChange={() => onChange(o.value)}
-              onClick={() => {
-                if (allowClear && value === o.value) onChange('');
-              }}
-            />
-            <span>{o.label}</span>
-          </label>
-        ))}
-        {canAdd && !adding && options.ready && (
+        {choices.map((o) => {
+          const Icon = iconOf?.(o.value);
+          return (
+            <label key={o.value} className={`chip${Icon ? ' chip--icon' : ''}${value === o.value ? ' is-on' : ''}`}>
+              <input
+                type="radio"
+                className="chip__input"
+                name={groupName}
+                value={o.value}
+                checked={value === o.value}
+                onChange={() => onChange(o.value)}
+                onClick={() => {
+                  if (allowClear && value === o.value) onChange('');
+                }}
+              />
+              {Icon && <Icon size={16} strokeWidth={1.9} aria-hidden="true" />}
+              <span>{o.label}</span>
+            </label>
+          );
+        })}
+        {!adding && options.ready && (
           <button type="button" className="chip chip--add" onClick={() => setAdding(true)} aria-label={t(ADD_TEXT[kind])} title={t(ADD_TEXT[kind])}>
             <Plus size={16} strokeWidth={2.2} aria-hidden="true" />
           </button>
